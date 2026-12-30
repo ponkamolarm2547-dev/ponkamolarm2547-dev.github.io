@@ -820,6 +820,20 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .eh-money small{display:block;color:#64748b}.eh-money b{font-size:17px;color:#102e58;overflow-wrap:anywhere}.eh-money .main{background:#102e58}.eh-money .main small,.eh-money .main b{color:#fff}
 .eh-next{margin:4px 0 0;font-weight:700;color:#475569}
 @media(max-width:420px){.eh-money b{font-size:14px}}
+.st-box{margin-top:14px;border:1px solid #d4dfed;border-radius:14px;padding:12px;background:#fff;min-width:0}.st-box[hidden]{display:none!important}
+.st-box .st-head h3{margin:0;color:#102e58;font-size:17px}.st-box .st-head p{margin:2px 0 8px;color:#64748b;font-size:13px}.st-hint,.st-src{color:#64748b;font-size:13px;margin:8px 0}.st-src{font-size:11px}
+.st-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#ac_map .st-bar button{border:1px solid #c9d6ec;background:#fff;border-radius:99px;padding:6px 12px;font-weight:700;color:#475569}#ac_map .st-bar button.on{background:#1e4799;border-color:#1e4799;color:#fff}
+.st-bar label{display:flex;gap:6px;align-items:center;font-size:13px;font-weight:700;margin-left:auto}.st-bar input{width:18px!important;height:18px;min-height:0;margin:0}
+.st-radar{display:block;width:100%;max-width:340px;margin:10px auto}.st-radar .ring{fill:none;stroke:#b9cbea;stroke-dasharray:4 4}.st-radar .ring.out{fill:#eef4ff;stroke:#2459a9;stroke-dasharray:none}.st-radar .axis{stroke:#d4dfed;fill:none}
+.st-radar text{font-size:8px;text-anchor:middle;fill:#64748b}.st-radar .km{text-anchor:start}.st-radar .dot circle{fill:#fff;stroke:#2459a9;stroke-width:1.5}.st-radar .dot text{fill:#102e58;font-weight:700}.st-radar .dot.ok circle{fill:#102e58;stroke:#102e58}.st-radar .dot.ok text{fill:#fff}.st-radar .me{fill:#c8102e;stroke:#fff;stroke-width:2}
+.st-list{display:grid;gap:8px;max-height:460px;overflow:auto}
+.st-card{display:flex;gap:10px;border:1px solid #d4dfed;border-radius:12px;padding:10px}.st-card.ok{border:2px solid #102e58;background:#f5f8ff}.st-no{flex:none;width:24px;height:24px;border-radius:99px;background:#eef4ff;color:#102e58;display:flex;align-items:center;justify-content:center;font-size:12px}
+.st-main{min-width:0;flex:1}.st-main h4{margin:0;color:#102e58!important;font-size:15px;overflow-wrap:anywhere}.st-main p{margin:2px 0;font-size:12.5px;color:#475569;overflow-wrap:anywhere}
+.st-tags,.st-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.st-tags span{font-size:12px;font-weight:700;border-radius:8px;padding:3px 8px;background:#f1f5f9;color:#334155}.st-tags .good{background:#e1edff;color:#102e58}.st-tags .rec{background:#102e58;color:#fff}.st-tags .none{font-weight:500;color:#64748b}
+.st-acts a,#ac_map .st-acts button{font-size:12.5px;font-weight:700;border:1px solid #c9d6ec;border-radius:9px;padding:6px 10px;text-decoration:none;color:#1e4799;background:#fff}
+.st-foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}.st-g{font-weight:700;font-size:13px;color:#1e4799}
+#stDialog{width:min(420px,94vw);box-sizing:border-box}#stForm{display:grid;gap:10px}#stForm h2{margin:0;font-size:18px}#stForm label{display:grid;gap:4px;font-weight:700;font-size:13px}#stForm input,#stForm textarea{width:100%;box-sizing:border-box;min-width:0}
+#ac_map .st-foot button.primary{background:#1e4799;border:1px solid #1e4799;color:#fff;border-radius:10px;padding:9px 14px;font-weight:700}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -1547,6 +1561,7 @@ const mpFind=id=>Object.values(MP.cache).flat().find(x=>x.id===id);
 const mpL=i=>String.fromCharCode(65+i);
 function mpDraw(){
  if(!MP.root||!mpQ('[data-mpx="brand"]'))return;
+ if(window.tcStayDraw)queueMicrotask(tcStayDraw);
  const chip=(v,l)=>`<button type="button" data-mp="brand" data-v="${v}" class="${MP.brand===v?'on':''}" aria-pressed="${MP.brand===v}">${l}</button>`;
  mpQ('[data-mpx="brand"]').innerHTML=chip('all','ทั้งหมด')+chip('kfc','KFC')+chip('lotus',"Lotus's สาขาใหญ่");
  const col=['#5b9dff','#ffb24d','#46d19a','#b18cff','#f4d758','#ff7b93'];
@@ -1796,6 +1811,105 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ehleave]'))docu
  /* รับทราบข้อความแล้ว ให้กล่องหายเมื่อไม่มีรายการเหลือ */
  if(e.target.closest('[data-evack]'))setTimeout(()=>{for(const b of document.querySelectorAll('.ev-box'))if(!b.querySelector('.ev-msg'))b.remove()},0)});
 (function(){let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>600000&&!staff()&&!document.querySelector('dialog[open]'))document.querySelector('#employeeTabs [data-etab=home]')?.click()})})();
+/* ที่พักรายวันรอบสาขา: รัศมี + รายชื่อจากข้อมูลเปิด (OpenStreetMap) + ราคาที่ทีมบันทึกเอง (ไม่เดาราคา) */
+const ST={radius:5,only:false,cache:{},geo:{},edit:null};
+const ST_MAX=600,ST_PPL=3;
+const stKm=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lng-a.lng)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const stOk=s=>+s.price>0&&+s.price<=ST_MAX&&+s.cap>=ST_PPL;
+const stType={hotel:'โรงแรม',guest_house:'เกสต์เฮาส์',hostel:'โฮสเทล',motel:'โมเต็ล',apartment:'อพาร์ตเมนต์',chalet:'บ้านพัก',own:'ที่ทีมเพิ่มเอง'};
+const stTel=t=>String(t||'').split(/[;,]/)[0].replace(/[^\d+]/g,'');
+/* สาขาที่กำลังดู และพิกัดของมัน */
+function stPoint(){
+ const s=MP.view==='sat'&&MP.sat&&MP.sat.prov===MP.prov?MP.sat:null;if(!s)return null;
+ return {name:s.label||s.name,prov:s.prov,pos:s.pos||ST.geo[s.id+s.prov+s.name]||null,approx:!s.pos,key:s.id+s.prov+s.name,q:s.q};
+}
+async function stLocate(p){
+ ST.geo[p.key]='wait';tcStayDraw();
+ try{const q=p.name.replace(/^KFC\s*|ไดร์?ฟ์?ทรู|สาขา/g,'').trim()+' '+p.prov;
+  const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=th&q='+encodeURIComponent(q))).json();
+  ST.geo[p.key]=j[0]?{lat:+j[0].lat,lng:+j[0].lon}:'none';
+ }catch(e){delete ST.geo[p.key];toast('ค้นตำแหน่งไม่สำเร็จ ลองใหม่อีกครั้ง')}
+ tcStayDraw();
+}
+async function stFetch(p,key){
+ ST.cache[key]='wait';tcStayDraw();
+ try{const data=`[out:json][timeout:30];nwr["tourism"~"^(hotel|guest_house|hostel|motel|apartment|chalet)$"](around:${ST.radius*1000},${p.pos.lat},${p.pos.lng});out center tags;`;
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data})});if(!r.ok)throw new Error(r.status);
+  ST.cache[key]=((await r.json()).elements||[]).map(e=>{const t=e.tags||{},c=e.center||e;return{osm:e.type+'/'+e.id,name:t['name:th']||t.name||'',type:t.tourism,lat:c.lat,lng:c.lon,phone:t.phone||t['contact:phone']||'',web:t.website||t['contact:website']||'',addr:[t['addr:housenumber'],t['addr:street'],t['addr:subdistrict'],t['addr:district']].filter(Boolean).join(' ')}}).filter(x=>x.name&&x.lat);
+ }catch(e){ST.cache[key]='error'}
+ tcStayDraw();
+}
+/* รวมที่พักจากข้อมูลเปิดกับที่ทีมบันทึกไว้ แล้วเรียง: ตรงงบก่อน ตามด้วยระยะใกล้ */
+function stList(p,found){
+ const saved=state.stays||[],used=new Set();
+ const L=found.map(f=>{const s=saved.find(x=>x.osm===f.osm);if(s)used.add(s.id);return s?{...f,...s,type:f.type,phone:s.phone||f.phone,addr:f.addr,web:f.web}:f});
+ for(const s of saved){if(used.has(s.id)||!s.lat)continue;if(stKm(p.pos,s)<=ST.radius)L.push({...s,type:s.type||'own'})}
+ return L.map(x=>({...x,km:stKm(p.pos,x),ok:stOk(x)})).sort((a,b)=>b.ok-a.ok||a.km-b.km);
+}
+function stRadar(p,L){
+ const R=ST.radius,k=Math.cos(p.pos.lat*Math.PI/180),xy=x=>[((x.lng-p.pos.lng)*111.32*k/R*100).toFixed(1),(-(x.lat-p.pos.lat)*110.57/R*100).toFixed(1)];
+ return `<svg class="st-radar" viewBox="-118 -118 236 236" role="img" aria-label="ที่พักในรัศมี ${R} กิโลเมตรรอบสาขา"><circle r="100" class="ring out"/><circle r="50" class="ring"/><path d="M-100 0H100M0-100V100" class="axis"/><text x="0" y="-104">เหนือ</text><text x="3" y="-53" class="km">${R/2} กม.</text><text x="3" y="97" class="km">${R} กม.</text>${L.slice(0,40).map((x,i)=>{const[a,b]=xy(x);return `<g class="dot${x.ok?' ok':''}"><circle cx="${a}" cy="${b}" r="7"/><text x="${a}" y="${+b+3}">${i+1}</text></g>`}).join('')}<rect x="-6" y="-6" width="12" height="12" rx="3" class="me"/></svg>`;
+}
+function stCard(x,i,p){
+ const tel=stTel(x.phone),web=/^https?:\/\//i.test(x.web||'')?x.web:'';
+ return `<article class="st-card${x.ok?' ok':''}"><b class="st-no">${i+1}</b><div class="st-main"><h4>${escape(x.name)}</h4><p>${escape(stType[x.type]||'ที่พัก')} · ห่าง ${x.km.toFixed(1)} กม. (เส้นตรง)</p>${x.addr?`<p>${escape(x.addr)}</p>`:''}
+ <div class="st-tags">${+x.price>0?`<span class="${+x.price<=ST_MAX?'good':''}">${money(+x.price)} ฿/คืน</span>`:'<span class="none">ยังไม่ได้ถามราคา</span>'}${+x.cap>0?`<span class="${+x.cap>=ST_PPL?'good':''}">นอนได้ ${+x.cap} คน</span>`:''}${x.ok?'<span class="rec">แนะนำ</span>':''}</div>
+ ${x.note?`<p class="st-note">📝 ${escape(x.note)}</p>`:''}${x.date?`<p class="st-date">ราคาบันทึกเมื่อ ${escape(fmtDate(x.date))}</p>`:''}
+ <div class="st-acts">${tel?`<a href="tel:${escape(tel)}">📞 ${escape(tel)}</a>`:''}<a href="https://www.google.com/maps/dir/?api=1&origin=${p.pos.lat},${p.pos.lng}&destination=${x.lat},${x.lng}" target="_blank" rel="noopener noreferrer">นำทาง</a><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name+' '+p.prov)}" target="_blank" rel="noopener noreferrer">รูป/รีวิว</a>${web?`<a href="${escape(web)}" target="_blank" rel="noopener noreferrer">เว็บไซต์</a>`:''}<button type="button" data-st="edit" data-v="${escape(x.id||x.osm)}">${+x.price>0?'แก้ราคา':'บันทึกราคา'}</button></div></div></article>`;
+}
+let stShown=[];
+window.tcStayDraw=function(){
+ const sat=MP.root&&MP.root.querySelector('[data-mpx="satbox"]');if(!sat)return;
+ let box=MP.root.querySelector('.st-box');if(!box){box=document.createElement('section');box.className='st-box';sat.after(box);box.addEventListener('click',stClick)}
+ const p=stPoint();box.hidden=!(p||MP.zoom==='prov');if(box.hidden)return;
+ let h=`<div class="st-head"><h3>🛏️ ที่พักแนะนำ${p?'รอบสาขา':''}</h3><p>งบไม่เกิน ${ST_MAX} บาท/คืน นอนได้ ${ST_PPL} คน</p></div>`;
+ if(!p){box.innerHTML=h+'<p class="st-hint">กดชื่อสาขาในรายการ เพื่อดูที่พักรอบสาขานั้น</p>';return}
+ const gsearch=p.pos&&p.pos!=='wait'&&p.pos!=='none'?`https://www.google.com/maps/search/${encodeURIComponent('ห้องพักรายวัน')}/@${p.pos.lat},${p.pos.lng},13z`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('ห้องพักรายวัน ใกล้ '+(p.q||p.name+' '+p.prov))}`;
+ const gbtn=`<a class="st-g" href="${gsearch}" target="_blank" rel="noopener noreferrer">ค้นห้องพักรายวันใน Google Maps ↗</a>`;
+ if(!p.pos||p.pos==='wait'||p.pos==='none'){box.innerHTML=h+`<p class="st-hint">${p.pos==='none'?'หาพิกัดสาขานี้จากชื่อไม่เจอ ใช้ปุ่มค้นใน Google Maps ได้':'สาขานี้ยังไม่มีพิกัด'}</p>${p.pos?'':'<button type="button" class="primary" data-st="locate">หาตำแหน่งจากชื่อสาขา</button> '}${p.pos==='wait'?'<p class="st-hint">กำลังค้นตำแหน่ง…</p>':''}${gbtn}`;return}
+ const key=p.pos.lat.toFixed(4)+','+p.pos.lng.toFixed(4)+','+ST.radius,found=ST.cache[key];
+ if(found===undefined){stFetch(p,key);return}
+ const all=stList(p,Array.isArray(found)?found:[]),L=ST.only?all.filter(x=>x.ok):all;stShown=L;
+ h+=`${p.approx?'<p class="st-hint">⚠️ ตำแหน่งสาขาค้นจากชื่อ อาจคลาดเคลื่อน ตรวจกับภาพดาวเทียมก่อน</p>':''}<div class="st-bar">${[3,5,10,20].map(r=>`<button type="button" data-st="radius" data-v="${r}" class="${ST.radius===r?'on':''}">${r} กม.</button>`).join('')}<label><input type="checkbox" data-st="only" ${ST.only?'checked':''}>เฉพาะตรงงบ (${all.filter(x=>x.ok).length})</label></div>`;
+ if(found==='wait')h+='<p class="st-hint">กำลังค้นที่พัก…</p>';
+ else{if(found==='error')h+='<p class="st-hint">ดึงรายชื่อจากข้อมูลเปิดไม่สำเร็จ <button type="button" data-st="retry">ลองใหม่</button></p>';
+  h+=stRadar(p,L)+`<div class="st-list">${L.map((x,i)=>stCard(x,i,p)).join('')||`<p class="st-hint">${ST.only?'ยังไม่มีที่พักที่บันทึกว่าตรงงบในรัศมีนี้':'ข้อมูลเปิดยังไม่มีที่พักในรัศมีนี้ ลองขยายรัศมี หรือค้นใน Google Maps'}</p>`}</div>`}
+ box.innerHTML=h+`<div class="st-foot"><button type="button" class="primary" data-st="new">+ เพิ่มที่พักที่รู้จัก</button>${gbtn}</div><p class="st-src">รายชื่อ: © ผู้ร่วมสร้าง OpenStreetMap (อาจไม่ครบ) · ราคาและจำนวนคนมาจากที่ทีมบันทึก โทรยืนยันก่อนเข้าพัก</p>`;
+};
+function stClick(e){
+ const t=e.target.closest('[data-st]');if(!t)return;const a=t.dataset.st,v=t.dataset.v,p=stPoint();
+ if(a==='radius')ST.radius=+v;
+ else if(a==='only')ST.only=t.checked;
+ else if(a==='locate')return stLocate(p);
+ else if(a==='retry'){for(const k in ST.cache)if(ST.cache[k]==='error')delete ST.cache[k]}
+ else if(a==='new')return stForm(null,p);
+ else if(a==='edit')return stForm(stShown.find(x=>(x.id||x.osm)===v),p);
+ tcStayDraw();
+}
+function stForm(x,p){
+ if(!staff()||!p)return;ST.edit={x,p};
+ let d=document.getElementById('stDialog');if(!d){d=document.createElement('dialog');d.id='stDialog';document.getElementById('tcDemo').appendChild(d)}
+ d.innerHTML=`<form id="stForm"><h2>${x?escape(x.name):'เพิ่มที่พัก'}</h2>
+ ${x&&x.osm?'':`<label>ชื่อที่พัก<input name="name" required maxlength="100" value="${escape(x?.name||'')}"></label><label>พิกัด (ก๊อปจาก Google Maps)<input name="pos" placeholder="13.8591, 100.5217" value="${x?.lat?x.lat+', '+x.lng:''}"></label>`}
+ <label>ราคาต่อคืน (บาท)<input name="price" type="number" min="0" inputmode="numeric" required value="${escape(x?.price||'')}"></label>
+ <label>นอนได้กี่คน<input name="cap" type="number" min="1" max="30" inputmode="numeric" required value="${escape(x?.cap||ST_PPL)}"></label>
+ <label>เบอร์โทร<input name="phone" maxlength="40" value="${escape(x?.phone||'')}"></label>
+ <label>รายละเอียด<textarea name="note" rows="3" maxlength="400" placeholder="เช่น ห้องแอร์ 2 เตียง มีที่จอดรถกระบะ เช็กอินถึง 22:00">${escape(x?.note||'')}</textarea></label>
+ <div class="ev-btns">${x?.id?'<button type="button" class="danger" data-stdel>ลบที่บันทึกไว้</button>':''}<span></span><button type="button" data-stclose>ยกเลิก</button><button class="primary">บันทึก</button></div></form>`;
+ d.showModal();
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-stclose],[data-stdel]');if(!t)return;const d=document.getElementById('stDialog');
+ if(t.hasAttribute('data-stclose'))return d.close();
+ if(!staff()||!tcAsk(t,'ลบข้อมูลที่พักนี้?'))return;state.stays=(state.stays||[]).filter(s=>s.id!==ST.edit.x.id);d.close();update('ลบแล้ว');tcStayDraw()});
+document.addEventListener('submit',e=>{if(e.target.id!=='stForm')return;e.preventDefault();if(!staff())return;
+ const f=new FormData(e.target),{x,p}=ST.edit;let lat=x?.lat,lng=x?.lng,name=x?.name;
+ if(!x||!x.osm){name=String(f.get('name')).trim();const m=String(f.get('pos')).match(/(-?\d+(\.\d+)?)\s*,\s*(-?\d+(\.\d+)?)/);
+  if(String(f.get('pos')).trim()&&!m)return tcAlert('พิกัดต้องเป็นรูปแบบ 13.8591, 100.5217');
+  lat=m?+m[1]:x?.lat??p.pos?.lat;lng=m?+m[3]:x?.lng??p.pos?.lng;if(!lat)return tcAlert('ใส่พิกัดที่พักก่อน')}
+ if(!name)return;
+ const data={id:x?.id||uid(),osm:x?.osm||'',name,lat,lng,price:+f.get('price'),cap:+f.get('cap'),phone:String(f.get('phone')).trim(),note:String(f.get('note')).trim(),prov:p.prov,date:today()};
+ state.stays=state.stays||[];const old=state.stays.find(s=>s.id===data.id);if(old)Object.assign(old,data);else state.stays.push(data);
+ document.getElementById('stDialog').close();update('บันทึกที่พักแล้ว');tcStayDraw()});
 function acHead(title,sub,btn){return `<div class="panelhead"><div><h2>${title}</h2><p>${sub||''}</p></div>${btn||''}</div>`}
 function acViewCo(){const c=acCo();const F=(k,l,w,t)=>`<label class="${w||''}"><span>${l}</span>${t==='area'?`<textarea data-cof="${k}" rows="2">${escape(c[k]||'')}</textarea>`:`<input data-cof="${k}" value="${escape(c[k]??'')}"${t==='num'?' type="number" step="any"':''}>`}</label>`;
  return `<div class="panel">${acHead('🏢 ข้อมูลบริษัท','ใช้เป็นหัวเอกสารทุกใบ เห็นเฉพาะเจ้าของและฝ่ายบัญชี')}<form class="panelbody ac-grid" data-acform="co">${F('name','ชื่อบริษัท (ไทย)','wide')}${F('en','ชื่อบริษัท (อังกฤษ)','wide')}${F('addr','ที่อยู่','wide','area')}${F('taxId','เลขประจำตัวผู้เสียภาษี')}${F('branch','สำนักงานใหญ่ / สาขา')}${F('phone','โทรศัพท์')}${F('vat','อัตรา VAT (%)','','num')}${F('wht','หัก ณ ที่จ่ายเริ่มต้น (%)','','num')}${F('pfxinv','ตัวอักษรนำหน้าเลขใบแจ้งหนี้')}${F('pfxrc','ตัวอักษรนำหน้าเลขใบเสร็จ/ใบกำกับภาษี')}${F('pfxqt','ตัวอักษรนำหน้าเลขใบเสนอราคา')}${F('fuelMk','บวกจากต้นทุนเป็นราคาขาย (%)','','num')}${F('fuelKmpl','รถวิ่งกี่ กม./ลิตร (คิดค่าน้ำมัน)','','num')}${F('note','ข้อความหมายเหตุท้ายเอกสาร','wide','area')}<div class="wide ac-actions"><button class="primary" type="submit">บันทึกข้อมูลบริษัท</button></div></form></div>`}
@@ -2199,7 +2313,7 @@ const DOMAIN='teamchang.app';
 const el=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLE_NAME={owner:'เจ้าของบริษัท',office:'บัญชี / ธุรการ',employee:'พนักงาน'};
-const COLS=['workers','advances','jobs','leaves','notices','work','settings','roster','debts','selfinfo','acct','events'];
+const COLS=['workers','advances','jobs','leaves','notices','work','settings','roster','debts','selfinfo','acct','events','stays'];
 const S={};for(const c of COLS)S[c]=new Map();
 let sb=null,me=null,profile=null,started=false,role=null;
 const queue=new Map();let inflight=null,running=false;
@@ -2219,7 +2333,7 @@ const byOrd=(a,b)=>(a._o||0)-(b._o||0);
 // ---------- local copy <-> shared rows ----------
 function buildState(){
   const arr=c=>[...S[c].values()].map(clone);
-  const st={events:arr('events').filter(e=>!String(e.id).includes('~')).sort(byOrd),myEvents:arr('events').filter(e=>String(e.id).includes('~')),workers:arr('workers').sort(byOrd),advances:arr('advances').sort(byOrd),jobs:arr('jobs').sort(byOrd),
+  const st={stays:arr('stays').sort(byOrd),events:arr('events').filter(e=>!String(e.id).includes('~')).sort(byOrd),myEvents:arr('events').filter(e=>String(e.id).includes('~')),workers:arr('workers').sort(byOrd),advances:arr('advances').sort(byOrd),jobs:arr('jobs').sort(byOrd),
     leaves:arr('leaves').sort((a,b)=>byOrd(b,a)),notices:arr('notices').sort((a,b)=>String(b.at).localeCompare(String(a.at))),debts:arr('debts').sort(byOrd),work:{}};
   for(const v of S.work.values()){if(!v||!v.date||!v.worker)continue;(st.work[v.date]??={})[v.worker]={units:v.units,rate:v.rate}}
   st.settings=S.settings.get('main')?clone(S.settings.get('main')):null;
@@ -2242,7 +2356,7 @@ function applyServer(){
 }
 function desired(){
   const st=window.__tc.state,m=new Map();let n=Date.now();
-  for(const c of ['workers','advances','jobs','leaves','notices','debts'])for(const o of (st[c]||[])){if(!o||!o.id)continue;if(!o._o)o._o=n++;m.set(c+'/'+o.id,o)}
+  for(const c of ['workers','advances','jobs','leaves','notices','debts','stays'])for(const o of (st[c]||[])){if(!o||!o.id)continue;if(!o._o)o._o=n++;m.set(c+'/'+o.id,o)}
   for(const [d,rows] of Object.entries(st.work))for(const [w,r] of Object.entries(rows||{}))m.set('work/'+d+'__'+w,{date:d,worker:w,units:r.units,rate:r.rate});
   if(st.settings)m.set('settings/main',st.settings);
   if(role==='owner'||role==='office')for(const o of (st.events||[])){if(!o._o)o._o=n++;m.set('events/'+o.id,o);for(const w of (o.people||[]))if(w!=='office')m.set('events/'+o.id+'~'+w,{id:o.id+'~'+w,eid:o.id,worker:w,title:o.title,date:o.date,repeat:o.repeat,note:o.note})}
