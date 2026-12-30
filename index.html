@@ -859,7 +859,8 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 #ac_map .st-find{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;font-weight:700;color:#64748b}
 #ac_map .st-find a{border:1px solid #c9d6ec;background:#fff;border-radius:99px;padding:7px 12px;text-decoration:none;color:#102e58}
 #ac_map .st-box button.primary{background:#1e4799;border:1px solid #1e4799;color:#fff;border-radius:10px;padding:10px 16px;font-weight:700}
-#ac_map .mp-stage{align-items:start}#ac_map .mp-nums{max-height:none;overflow:visible}
+#ac_map .mp-stage{align-items:start}#ac_map .mp-nums{max-height:118px;overflow:auto;gap:6px}#ac_map .mp-nums.open{max-height:320px}#ac_map .mp-nums button{font-size:12px;padding:5px 10px;min-height:0}
+#ac_map .mp-fold{margin-top:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:7px 14px;font-weight:700;font-size:12.5px}#ac_map .mp-fold[hidden]{display:none}
 #stDialog{width:min(420px,94vw);box-sizing:border-box}#stForm{display:grid;gap:10px}#stForm h2{margin:0;font-size:18px}#stForm label{display:grid;gap:4px;font-weight:700;font-size:13px}#stForm input,#stForm textarea{width:100%;box-sizing:border-box;min-width:0}
 @media(max-width:800px){#ac_map .st-box>*{margin-left:12px;margin-right:12px}#ac_map .st-box>.st-head{margin:0;padding:14px 12px}#ac_map .st-body{grid-template-columns:minmax(0,1fr)}#ac_map .st-radar{max-width:260px}#ac_map .st-list{grid-template-columns:minmax(0,1fr);max-height:520px}}
 #ac_map.mp-emp :is([data-mp=add],[data-mp=addform],[data-mp=drop],.mp-add,[data-st=edit],[data-st=new]),#ac_map.mp-emp .panel:has([data-mpx=route]){display:none!important}
@@ -1600,7 +1601,7 @@ function mpDraw(){
  const form=MP.adding?`<div class="mp-add"><select data-mpx="ab"><option value="kfc">KFC</option><option value="lotus">Lotus's</option></select><input data-mpx="an" placeholder="ชื่อสาขา"><input data-mpx="ap" placeholder="พิกัด เช่น 13.8621, 100.5144"><small>ใน Google Maps คลิกขวาที่สาขาแล้วกดตัวเลขพิกัดเพื่อคัดลอก</small><button type="button" class="primary" data-mp="savenew">บันทึกสาขา</button></div>`:'';
  list.innerHTML=`<div class="mp-head"><div><strong>${MP.prov}</strong><small>${MP.busy?'กำลังดึงข้อมูล…':MP.all?items.length+' สาขา':'ยังไม่มีข้อมูล'}</small></div><button type="button" data-mp="addform" aria-expanded="${MP.adding}">+ เพิ่มสาขาเอง</button></div>`+form+items.map((p,n)=>{const k=MP.route.findIndex(r=>r.id===p.id),nm=escape(p.label||p.name);return `<div class="mp-row" style="--i:${Math.min(n,14)}"><i style="background:${MP_BR[p.b].c}"></i><button type="button" class="mp-nm" data-mp="see" data-v="${p.id}" aria-label="ดูดาวเทียม ${nm}">${nm}${p.area?`<small>${escape(p.area)}</small>`:''}</button><button type="button" class="mp-ic${k<0?'':' on'}" data-mp="add" data-v="${p.id}" aria-label="เลือก ${nm} ใส่เส้นทาง" title="ใส่ในเส้นทาง">${k<0?'+':mpL(k)}</button>${p.own?`<button type="button" data-mp="drop" data-v="${p.id}" aria-label="ลบ ${nm}">×</button>`:''}</div>`}).join('')+(MP.all&&!items.length?'<p class="mp-empty">ข้อมูลเปิดยังไม่มีสาขาในจังหวัดนี้ เพิ่มเองได้</p>':'');
  if(items.length)list.insertAdjacentHTML('beforeend','<p class="mp-src">ชื่อสาขาบางแห่งตั้งจากสถานที่ใกล้เคียง ไม่ใช่ชื่อทางการ</p>');
- mpNamed();mpRouteDraw();
+ mpNamed();mpRouteDraw();mpFold();
 }
 /* รายชื่อ KFC จากประกาศของผู้ให้บริการ ไม่มีพิกัด จึงค้นด้วยชื่อ */
 /* สาขา KFC นี้เป็นของใคร: เทียบชื่อกับรายชื่อ RD / QSA แบบตรงตัวเท่านั้น ไม่เดา */
@@ -1687,6 +1688,15 @@ function mpChange(e){if(e.target.hasAttribute('data-mp-back')){MP.back=e.target.
 function mpInput(e){if(e.target.hasAttribute('data-mp-road')){MP.road=e.target.value;mpCost()}}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rdf]');if(!b)return;const box=b.closest('.mp-named');box.dataset.srcf=b.dataset.rdf;for(const x of box.querySelectorAll('[data-rdf]')){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}});
+
+/* รายการสาขาใต้ภาพดาวเทียม: ย่อไว้ 3 แถว กดดูทั้งหมดได้ */
+function mpFold(){
+ const n=MP.root&&mpQ('[data-mpx="nums"]');if(!n)return;
+ let b=MP.root.querySelector('.mp-fold');if(!b){b=document.createElement('button');b.type='button';b.className='mp-fold';n.after(b);b.onclick=()=>{n.classList.toggle('open');mpFold()}}
+ const open=n.classList.contains('open'),count=n.querySelectorAll('[data-mp="see"]').length;
+ b.hidden=count<7;b.textContent=open?'ย่อรายการ ▴':'ดูสาขาทั้งหมด ('+count+') ▾';b.setAttribute('aria-expanded',open);
+ const on=n.querySelector('.on');if(on&&!open)n.scrollTop=Math.max(0,on.offsetTop-n.offsetTop-6);
+}
 /* หน้าภาพรวม: วันนี้ / ค่าแรงรอบนี้ / เอกสารค้าง */
 function tcHomeHtml(){
  const t=today(),W=state.workers.filter(w=>w.employment!=='inactive'),name=w=>escape(w.nickname||w.name);
