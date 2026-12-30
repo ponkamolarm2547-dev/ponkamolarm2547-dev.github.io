@@ -728,6 +728,10 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 #ac_map .mp-row button.mp-nm{flex:1;min-width:0;border:0;background:transparent;text-align:left;padding:6px 0;font-weight:500;font-size:14px;color:inherit;white-space:normal}.mp-row button.mp-nm small{display:block}
 #ac_map .mp-row .mp-ic{flex:none;width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid #d4dfed;border-radius:50%;background:#fff;color:#1e4799;font-weight:800;font-size:16px;text-decoration:none}#ac_map .mp-row .mp-ic.on{background:#1e4799;color:#fff;border-color:#1e4799}
 .mp-src{font-size:11.5px;color:#7b8aa3;margin:8px 0 0}
+
+.mp-srcs{display:flex;gap:6px;margin:0 0 8px;flex-wrap:wrap}#ac_map .mp-srcs button{border:1px solid #c9d6ec;background:#fff;border-radius:99px;padding:6px 14px;font-weight:700;color:#475569}#ac_map .mp-srcs button.on{background:#1e4799;border-color:#1e4799;color:#fff}.mp-srcs b{font-size:12px;opacity:.75}
+.mp-tag{flex:none;font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:#f5f8ff;border:1px solid #d4dfed;color:#475569}.mp-tag.rd{background:#102e58;border-color:#102e58;color:#fff}
+.mp-named[data-srcf="r"] .mp-row:not([data-src*="r"]),.mp-named[data-srcf="q"] .mp-row:not([data-src*="q"]){display:none!important}
 #tcDemo main:has(#home:not(.hidden)) #adminHeading,#tcDemo main:has(#home:not(.hidden)) #stats{display:none!important}
 .hm-root{color:#102e58;animation:hmIn .4s ease}@keyframes hmIn{from{opacity:0;transform:translateY(8px)}}
 .hm-hero{position:relative;overflow:hidden;border-radius:20px;padding:22px;color:#fff;background:radial-gradient(120% 140% at 90% 0%,#3b74d1 0,#1e4799 40%,#0d2247 100%);margin-bottom:14px}
@@ -1563,9 +1567,9 @@ function mpNamed(){
  let tabs=mpQ('[data-mpx="tabs"]');if(!tabs){tabs=document.createElement('div');tabs.className='mp-tabs';tabs.dataset.mpx='tabs';list.before(tabs)}
  const names=MP.tab==='names'&&MP.brand!=='lotus';tabs.hidden=MP.brand==='lotus';box.hidden=!names;list.hidden=names;
  tabs.innerHTML=[['pins','บนแผนที่',mpItems().length],['names','รายชื่อ KFC',all.length]].map(([v,l,n])=>`<button type="button" data-mp="tab" data-v="${v}" class="${(v==='names')===names?'on':''}" aria-pressed="${(v==='names')===names}">${l} <b>${n}</b></button>`).join('');
- if(box.dataset.prov===MP.prov)return;box.dataset.prov=MP.prov;
+ if(box.dataset.prov===MP.prov)return;box.dataset.prov=MP.prov;delete box.dataset.srcf;
  box.innerHTML=(all.length>8?'<input type="search" class="mp-find" data-mp-find placeholder="ค้นชื่อสาขา" aria-label="ค้นชื่อสาขา">':'')+
-  (all.length?'<div class="mp-names">'+all.map(([n],i)=>`<div class="mp-row"><i style="background:${MP_BR.kfc.c}"></i><button type="button" class="mp-nm" data-mp="seen" data-v="${i}" aria-label="ดูดาวเทียม ${escape(n)}">${escape(n)}</button><a class="mp-ic" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mpNameQ(n,MP.prov))}" target="_blank" rel="noopener noreferrer" aria-label="เปิด ${escape(n)} ใน Google Maps" title="เปิดใน Google Maps">↗</a></div>`).join('')+'</div><p class="mp-src">ที่มา: เว็บ QSA และประกาศ RD ปี 2565 · ไม่มีพิกัด ควรตรวจก่อนเดินทาง</p>':'<p class="mp-empty">ไม่มีรายชื่อในจังหวัดนี้</p>');
+  (all.length?'<div class="mp-srcs">'+[['','ทั้งหมด',all.length],['r','RD',all.filter(x=>x[1].includes('r')).length],['q','QSA',all.filter(x=>x[1].includes('q')).length]].map(([v,l,c])=>`<button type="button" data-rdf="${v}" class="${v?'':'on'}" aria-pressed="${!v}">${l} <b>${c}</b></button>`).join('')+'</div><div class="mp-names">'+all.map(([n,src],i)=>`<div class="mp-row" data-src="${src}"><i style="background:${MP_BR.kfc.c}"></i><button type="button" class="mp-nm" data-mp="seen" data-v="${i}" aria-label="ดูดาวเทียม ${escape(n)}">${escape(n)}</button>${src.includes('r')?'<em class="mp-tag rd">RD</em>':''}${src.includes('q')?'<em class="mp-tag">QSA</em>':''}<a class="mp-ic" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mpNameQ(n,MP.prov))}" target="_blank" rel="noopener noreferrer" aria-label="เปิด ${escape(n)} ใน Google Maps" title="เปิดใน Google Maps">↗</a></div>`).join('')+'</div><p class="mp-src">ที่มา: เว็บ QSA และประกาศ RD ปี 2565 · ไม่มีพิกัด ควรตรวจก่อนเดินทาง</p>':'<p class="mp-empty">ไม่มีรายชื่อในจังหวัดนี้</p>');
 }
 function mpDots(){
  const g=mpQ('[data-mpx="th"] .mp-dots');if(!g)return;
@@ -1628,6 +1632,8 @@ async function mpClick(e){
 }
 function mpChange(e){if(e.target.hasAttribute('data-mp-back')){MP.back=e.target.checked;MP.road='';mpRouteDraw()}}
 function mpInput(e){if(e.target.hasAttribute('data-mp-road')){MP.road=e.target.value;mpCost()}}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-rdf]');if(!b)return;const box=b.closest('.mp-named');box.dataset.srcf=b.dataset.rdf;for(const x of box.querySelectorAll('[data-rdf]')){const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)}});
 /* หน้าภาพรวม: วันนี้ / ค่าแรงรอบนี้ / เอกสารค้าง */
 function tcHomeHtml(){
  const t=today(),W=state.workers.filter(w=>w.employment!=='inactive'),name=w=>escape(w.nickname||w.name);
