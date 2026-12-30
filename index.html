@@ -843,6 +843,7 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 #ac_map .st-foot{border-top:1px solid #e3eaf5;padding-top:12px}
 #ac_map .mp-nums{max-height:none;overflow:visible}
 @media(max-width:800px){#ac_map .st-body{grid-template-columns:minmax(0,1fr)}#ac_map .st-box{padding:12px}#ac_map .st-radar{max-width:280px}#ac_map .st-list{grid-template-columns:minmax(0,1fr);max-height:460px}}
+#ac_map .st-find{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px;font-size:13px;font-weight:700;color:#475569}#ac_map .st-find a{border:1px solid #1e4799;background:#eef4ff;border-radius:99px;padding:8px 14px;text-decoration:none;color:#102e58}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -1825,7 +1826,10 @@ const ST={radius:5,only:false,cache:{},geo:{},edit:null};
 const ST_MAX=600,ST_PPL=3;
 const stKm=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lng-a.lng)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const stOk=s=>+s.price>0&&+s.price<=ST_MAX&&+s.cap>=ST_PPL;
-const stType={hotel:'โรงแรม',guest_house:'เกสต์เฮาส์',hostel:'โฮสเทล',motel:'โมเต็ล',apartment:'อพาร์ตเมนต์',chalet:'บ้านพัก',own:'ที่ทีมเพิ่มเอง'};
+/* ทีมอยากได้ห้องพักรายวัน/ม่านรูด ไม่เอาโรงแรม */
+const ST_ROOM=/ม่านรูด|โมเต็ล|motel|รีสอร์[ทต]|resort|รายวัน|ห้องพัก|ห้องเช่า|บ้านพัก|อพาร์[ทต]|แมนชั่น|mansion|apartment/i;
+const stIsRoom=x=>x.type!=='hotel'||ST_ROOM.test(x.name);
+const stType={love_hotel:'ม่านรูด',hotel:'ห้องพัก/รีสอร์ท',guest_house:'เกสต์เฮาส์',hostel:'โฮสเทล',motel:'โมเต็ล',apartment:'อพาร์ตเมนต์',chalet:'บ้านพัก',own:'ที่ทีมเพิ่มเอง'};
 const stTel=t=>String(t||'').split(/[;,]/)[0].replace(/[^\d+]/g,'');
 /* สาขาที่กำลังดู และพิกัดของมัน */
 function stPoint(){
@@ -1842,9 +1846,9 @@ async function stLocate(p){
 }
 async function stFetch(p,key){
  ST.cache[key]='wait';tcStayDraw();
- try{const data=`[out:json][timeout:30];nwr["tourism"~"^(hotel|guest_house|hostel|motel|apartment|chalet)$"](around:${ST.radius*1000},${p.pos.lat},${p.pos.lng});out center tags;`;
+ try{const at=`(around:${ST.radius*1000},${p.pos.lat},${p.pos.lng})`,data=`[out:json][timeout:30];(nwr["tourism"~"^(hotel|guest_house|hostel|motel|apartment|chalet)$"]${at};nwr["amenity"="love_hotel"]${at};);out center tags;`;
   const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data})});if(!r.ok)throw new Error(r.status);
-  ST.cache[key]=((await r.json()).elements||[]).map(e=>{const t=e.tags||{},c=e.center||e;return{osm:e.type+'/'+e.id,name:t['name:th']||t.name||'',type:t.tourism,lat:c.lat,lng:c.lon,phone:t.phone||t['contact:phone']||'',web:t.website||t['contact:website']||'',addr:[t['addr:housenumber'],t['addr:street'],t['addr:subdistrict'],t['addr:district']].filter(Boolean).join(' ')}}).filter(x=>x.name&&x.lat);
+  ST.cache[key]=((await r.json()).elements||[]).map(e=>{const t=e.tags||{},c=e.center||e;return{osm:e.type+'/'+e.id,name:t['name:th']||t.name||'',type:t.amenity==='love_hotel'?'love_hotel':t.tourism,lat:c.lat,lng:c.lon,phone:t.phone||t['contact:phone']||'',web:t.website||t['contact:website']||'',addr:[t['addr:housenumber'],t['addr:street'],t['addr:subdistrict'],t['addr:district']].filter(Boolean).join(' ')}}).filter(x=>x.name&&x.lat&&stIsRoom(x));
  }catch(e){ST.cache[key]='error'}
  tcStayDraw();
 }
@@ -1871,19 +1875,19 @@ window.tcStayDraw=function(){
  const sat=MP.root&&MP.root.querySelector('[data-mpx="satbox"]');if(!sat)return;
  let box=MP.root.querySelector('.st-box');if(!box){box=document.createElement('section');box.className='st-box';MP.root.querySelector('.mp-stage').after(box);box.addEventListener('click',stClick)}
  const p=stPoint();box.hidden=!(p||MP.zoom==='prov');if(box.hidden)return;
- let h=`<div class="st-head"><h3>🛏️ ที่พักแนะนำ${p?'รอบสาขา':''}</h3><p>งบไม่เกิน ${ST_MAX} บาท/คืน นอนได้ ${ST_PPL} คน</p></div>`;
+ let h=`<div class="st-head"><h3>🛏️ ห้องพักรายวัน / ม่านรูด${p?'รอบสาขา':''}</h3><p>งบไม่เกิน ${ST_MAX} บาท/คืน นอนได้ ${ST_PPL} คน</p></div>`;
  if(!p){box.innerHTML=h+'<p class="st-hint">กดชื่อสาขาในรายการ เพื่อดูที่พักรอบสาขานั้น</p>';return}
- const gsearch=p.pos&&p.pos!=='wait'&&p.pos!=='none'?`https://www.google.com/maps/search/${encodeURIComponent('ห้องพักรายวัน')}/@${p.pos.lat},${p.pos.lng},13z`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('ห้องพักรายวัน ใกล้ '+(p.q||p.name+' '+p.prov))}`;
- const gbtn=`<a class="st-g" href="${gsearch}" target="_blank" rel="noopener noreferrer">ค้นห้องพักรายวันใน Google Maps ↗</a>`;
+ const gurl=w=>p.pos&&p.pos!=='wait'&&p.pos!=='none'?`https://www.google.com/maps/search/${encodeURIComponent(w)}/@${p.pos.lat},${p.pos.lng},14z`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w+' ใกล้ '+(p.q||p.name+' '+p.prov))}`;
+ const gbtn=`<div class="st-find"><span>ค้นใน Google Maps:</span>${['ม่านรูด','ห้องพักรายวัน','รีสอร์ทรายวัน'].map(w=>`<a class="st-g" href="${gurl(w)}" target="_blank" rel="noopener noreferrer">${w} ↗</a>`).join('')}</div>`;
  if(!p.pos||p.pos==='wait'||p.pos==='none'){box.innerHTML=h+`<p class="st-hint">${p.pos==='none'?'หาพิกัดสาขานี้จากชื่อไม่เจอ ใช้ปุ่มค้นใน Google Maps ได้':'สาขานี้ยังไม่มีพิกัด'}</p>${p.pos?'':'<button type="button" class="primary" data-st="locate">หาตำแหน่งจากชื่อสาขา</button> '}${p.pos==='wait'?'<p class="st-hint">กำลังค้นตำแหน่ง…</p>':''}${gbtn}`;return}
  const key=p.pos.lat.toFixed(4)+','+p.pos.lng.toFixed(4)+','+ST.radius,found=ST.cache[key];
  if(found===undefined){stFetch(p,key);return}
  const all=stList(p,Array.isArray(found)?found:[]),L=ST.only?all.filter(x=>x.ok):all;stShown=L;
- h+=`${p.approx?'<p class="st-hint">⚠️ ตำแหน่งสาขาค้นจากชื่อ อาจคลาดเคลื่อน ตรวจกับภาพดาวเทียมก่อน</p>':''}<div class="st-bar">${[3,5,10,20].map(r=>`<button type="button" data-st="radius" data-v="${r}" class="${ST.radius===r?'on':''}">${r} กม.</button>`).join('')}<label><input type="checkbox" data-st="only" ${ST.only?'checked':''}>เฉพาะตรงงบ (${all.filter(x=>x.ok).length})</label></div>`;
+ h+=`${gbtn}${p.approx?'<p class="st-hint">⚠️ ตำแหน่งสาขาค้นจากชื่อ อาจคลาดเคลื่อน ตรวจกับภาพดาวเทียมก่อน</p>':''}<div class="st-bar">${[3,5,10,20].map(r=>`<button type="button" data-st="radius" data-v="${r}" class="${ST.radius===r?'on':''}">${r} กม.</button>`).join('')}<label><input type="checkbox" data-st="only" ${ST.only?'checked':''}>เฉพาะตรงงบ (${all.filter(x=>x.ok).length})</label></div>`;
  if(found==='wait')h+='<p class="st-hint">กำลังค้นที่พัก…</p>';
  else{if(found==='error')h+='<p class="st-hint">ดึงรายชื่อจากข้อมูลเปิดไม่สำเร็จ <button type="button" data-st="retry">ลองใหม่</button></p>';
-  h+=`<div class="st-body">`+stRadar(p,L)+`<div class="st-list">${L.map((x,i)=>stCard(x,i,p)).join('')||`<p class="st-hint">${ST.only?'ยังไม่มีที่พักที่บันทึกว่าตรงงบในรัศมีนี้':'ข้อมูลเปิดยังไม่มีที่พักในรัศมีนี้ ลองขยายรัศมี หรือค้นใน Google Maps'}</p>`}</div></div>`}
- box.innerHTML=h+`<div class="st-foot"><button type="button" class="primary" data-st="new">+ เพิ่มที่พักที่รู้จัก</button>${gbtn}</div><p class="st-src">รายชื่อ: © ผู้ร่วมสร้าง OpenStreetMap (อาจไม่ครบ) · ราคาและจำนวนคนมาจากที่ทีมบันทึก โทรยืนยันก่อนเข้าพัก</p>`;
+  h+=`<div class="st-body">`+stRadar(p,L)+`<div class="st-list">${L.map((x,i)=>stCard(x,i,p)).join('')||`<p class="st-hint">${ST.only?'ยังไม่มีที่พักที่บันทึกว่าตรงงบในรัศมีนี้':'ข้อมูลเปิดยังไม่มีห้องพักรายวันในรัศมีนี้ กดค้นใน Google Maps ด้านบน แล้วบันทึกแห่งที่โทรถามแล้วเข้ามา'}</p>`}</div></div>`}
+ box.innerHTML=h+`<div class="st-foot"><button type="button" class="primary" data-st="new">+ เพิ่มที่พักที่รู้จัก</button></div><p class="st-src">รายชื่อ: © ผู้ร่วมสร้าง OpenStreetMap (อาจไม่ครบ) · ราคาและจำนวนคนมาจากที่ทีมบันทึก โทรยืนยันก่อนเข้าพัก</p>`;
 };
 function stClick(e){
  const t=e.target.closest('[data-st]');if(!t)return;const a=t.dataset.st,v=t.dataset.v,p=stPoint();
@@ -1903,7 +1907,7 @@ function stForm(x,p){
  <label>ราคาต่อคืน (บาท)<input name="price" type="number" min="0" inputmode="numeric" required value="${escape(x?.price||'')}"></label>
  <label>นอนได้กี่คน<input name="cap" type="number" min="1" max="30" inputmode="numeric" required value="${escape(x?.cap||ST_PPL)}"></label>
  <label>เบอร์โทร<input name="phone" maxlength="40" value="${escape(x?.phone||'')}"></label>
- <label>รายละเอียด<textarea name="note" rows="3" maxlength="400" placeholder="เช่น ห้องแอร์ 2 เตียง มีที่จอดรถกระบะ เช็กอินถึง 22:00">${escape(x?.note||'')}</textarea></label>
+ <label>รายละเอียด<textarea name="note" rows="3" maxlength="400" placeholder="เช่น เสริมที่นอนคนที่ 3 ได้ไหม ค่าเสริมเท่าไร พักค้างคืนกี่โมงถึงกี่โมง ที่จอดรถกระบะ">${escape(x?.note||'')}</textarea></label>
  <div class="ev-btns">${x?.id?'<button type="button" class="danger" data-stdel>ลบที่บันทึกไว้</button>':''}<span></span><button type="button" data-stclose>ยกเลิก</button><button class="primary">บันทึก</button></div></form>`;
  d.showModal();
 }
