@@ -790,7 +790,12 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 #evForm input:not([type=checkbox]),#evForm select,#evForm textarea{width:100%;box-sizing:border-box;min-width:0}
 .ev-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #evForm fieldset{border:1px solid #d4dfed;border-radius:10px;margin:0;min-width:0}#evForm legend{font-size:13px;font-weight:700}
-.ev-pick{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:180px;overflow:auto;margin-top:8px}.ev-pick label{display:flex;gap:6px;align-items:center;font-size:13px}
+.ev-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;max-height:220px;overflow:auto;margin-top:8px}
+#evForm .ev-pick label{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;margin:0;padding:8px 10px;border:1px solid #d4dfed;border-radius:10px;font-size:14px;font-weight:600;text-align:left;cursor:pointer;min-width:0}
+#evForm .ev-pick input[type=checkbox]{flex:none;width:18px;height:18px;min-width:0;min-height:0;margin:0;padding:0;accent-color:#2459a9}
+#evForm .ev-pick label span{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+#evForm .ev-pick label:has(input:checked){background:#e1edff;border-color:#2459a9}
+#evForm .ev-pick label:first-child{grid-column:1/-1}
 .ev-btns{display:flex;gap:8px;align-items:center}.ev-btns span{flex:1}
 .gc-bar[data-gcid],.gc-it[data-gcid]{pointer-events:auto;cursor:pointer}.gc-it[data-gcid]:hover{filter:brightness(.95)}
 .cal-bar label[for=jobMonth]{display:none}.cal-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#calTitle{margin:0 0 0 4px;font-size:22px;color:#102e58;order:4}
@@ -1711,7 +1716,7 @@ function evOpen(id){
  <div class="ev-two"><label>วันที่<input name="date" type="date" required value="${escape(e?.date||jobFilter||today())}"></label><label>ทำซ้ำ<select name="repeat">${[['none','ไม่ซ้ำ'],['month','ทุกเดือน'],['year','ทุกปี']].map(([v,l])=>`<option value="${v}" ${(e?.repeat||'none')===v?'selected':''}>${l}</option>`).join('')}</select></label></div>
  <label>เตือนมือถือล่วงหน้า<select name="lead">${[[0,'เฉพาะวันนั้น'],[1,'1 วัน'],[3,'3 วัน'],[7,'7 วัน']].map(([v,l])=>`<option value="${v}" ${(e?.lead??1)==v?'selected':''}>${l}</option>`).join('')}</select></label>
  <label>รายละเอียด<textarea name="note" rows="2" maxlength="500">${escape(e?.note||'')}</textarea></label>
- <fieldset><legend>คนที่เกี่ยวข้อง (เห็นเฉพาะคนที่เลือกและแอดมิน)</legend><button type="button" data-evall>เลือกทุกคน / ล้าง</button><div class="ev-pick">${who.map(i=>`<label><input type="checkbox" name="p" value="${escape(i)}" ${e?.people?.includes(i)?'checked':''}>${escape(evWhoName(i))}</label>`).join('')}</div></fieldset>
+ <fieldset><legend>คนที่เกี่ยวข้อง (เห็นเฉพาะคนที่เลือกและแอดมิน)</legend><button type="button" data-evall>เลือกทุกคน / ล้าง</button><div class="ev-pick">${who.map(i=>`<label><input type="checkbox" name="p" value="${escape(i)}" ${e?.people?.includes(i)?'checked':''}><span>${escape(evWhoName(i))}</span></label>`).join('')}</div></fieldset>
  <div class="ev-btns">${e?'<button type="button" class="danger" data-evdel>ลบ</button>':''}<span></span><button type="button" data-evclose>ยกเลิก</button><button class="primary">บันทึก</button></div></form>`;
  d.showModal();
 }
