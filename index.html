@@ -803,6 +803,10 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .cd-item span{min-width:0}.cd-item b,.cd-item small{display:block;overflow-wrap:anywhere}.cd-item small{color:#64748b;font-weight:500}
 .cd-none{color:#64748b;margin:0}.cd-new{display:flex;gap:8px}.cd-new button{flex:1}
 @media(max-width:600px){.gc-bar[data-gcid],.gc-it[data-gcid]{pointer-events:none}#calTitle{font-size:18px}.cal-bar #jobMonth{margin-left:0}}
+.ev-box{background:#fff;border:2px solid #2459a9;border-radius:14px;padding:12px 14px;margin:0 0 12px;display:grid;gap:8px}
+.ev-box h3{margin:0;font-size:15px;color:#102e58}.ev-box h3 b{background:#2459a9;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px}
+.ev-msg{display:flex;gap:10px;align-items:center;background:#f5f8ff;border-radius:10px;padding:8px 10px}.ev-msg.now{background:#e1edff}
+.ev-msg>div{flex:1;min-width:0;overflow-wrap:anywhere}.ev-msg strong{display:block}.ev-msg small{color:#475569}.ev-msg p{margin:2px 0 0;font-size:13px;white-space:pre-wrap}.ev-msg button{flex:none}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -1641,7 +1645,7 @@ function tcHomeHtml(){
  const doc=(l,L,pg,c)=>`<button type="button" class="hm-doc${L.length?'':' zero'}" data-hm="${pg}" style="--c:${c}"><b>${L.length}</b><span>${l}<small>${baht(total(L))} ฿</small></span><i>›</i></button>`;
  const vat=(ym,when)=>`<div class="hm-vat"><span>VAT 7% · ${mName(ym)}<small>${when}</small></span><b>${baht(vatOf(ym))} ฿</b></div>`;
  const kpi=(l,v,pg)=>`<button type="button" class="hm-kpi" data-hm="${pg}"><span>${l}</span><b>${v}</b></button>`;
- return `<div class="hm-hero">
+ return `${window.tcEvBox?tcEvBox():''}<div class="hm-hero">
   <div class="hm-title"><small>${new Date(t+'T12:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small><h2>ภาพรวมวันนี้</h2></div>
   <div class="hm-kpis">${kpi('ลงงานวันนี้',`${came.length}<em>/${crew} คน</em>`,'daily')}${kpi('ค่าแรงรอบนี้',`${baht(gross)}<em>฿</em>`,'summary')}${kpi('รอรับเงิน',`${baht(total(wait))}<em>฿</em>`,'ac_inc')}</div></div>
  <div class="hm-grid">
@@ -1748,6 +1752,16 @@ document.addEventListener('click',e=>{
  const n=e.target.closest('[data-cdnew]');if(n){close();n.dataset.cdnew==='job'?openJob():evOpen();return}
  const day=e.target.closest('#jobCalendar [data-caldate]');if(day){const d=day.dataset.caldate;setTimeout(()=>{jobFilter=d;renderJobs();calDay(d)},0)}
 },true);
+/* กล่องข้อความบนหน้าภาพรวมสำหรับคนที่ถูกแท็ก: ล่วงหน้า 30 วัน กดรับทราบแล้วซ่อน (จำต่อเครื่อง) */
+const evAcks=()=>{try{return JSON.parse(localStorage.getItem('tc_ev_ack')||'[]')}catch(e){return []}};
+window.tcEvBox=function(){
+ const to=new Date();to.setDate(to.getDate()+30);const seen=evAcks(),first=new Set();
+ const L=evUpcoming(evVisible(),today(),localDate(to)).filter(x=>!first.has(x.e.id)&&first.add(x.e.id)).map(x=>({...x,key:x.e.id+'|'+x.d+'|'+x.e.title})).filter(x=>!seen.includes(x.key));
+ if(!L.length)return '';
+ const when=d=>{const n=Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);return n===0?'วันนี้':n===1?'พรุ่งนี้':'อีก '+n+' วัน'};
+ return `<section class="ev-box" aria-label="ข้อความแจ้งเตือน"><h3>🔔 ข้อความแจ้งเตือน <b>${L.length}</b></h3>${L.map(x=>`<div class="ev-msg${x.d===today()?' now':''}"><div><strong>${escape(x.e.title)}</strong><small>${when(x.d)} · ${escape(fmtDate(x.d))}${(x.e.people||[]).length?' · @'+x.e.people.map(i=>escape(evWhoName(i))).join(' @'):''}</small>${x.e.note?`<p>${escape(x.e.note)}</p>`:''}</div><button type="button" data-evack="${escape(x.key)}">รับทราบ</button></div>`).join('')}</section>`;
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-evack]');if(!b)return;try{localStorage.setItem('tc_ev_ack',JSON.stringify([...evAcks(),b.dataset.evack].slice(-200)))}catch(_){}b.closest('.ev-msg').remove()});
 function acHead(title,sub,btn){return `<div class="panelhead"><div><h2>${title}</h2><p>${sub||''}</p></div>${btn||''}</div>`}
 function acViewCo(){const c=acCo();const F=(k,l,w,t)=>`<label class="${w||''}"><span>${l}</span>${t==='area'?`<textarea data-cof="${k}" rows="2">${escape(c[k]||'')}</textarea>`:`<input data-cof="${k}" value="${escape(c[k]??'')}"${t==='num'?' type="number" step="any"':''}>`}</label>`;
  return `<div class="panel">${acHead('🏢 ข้อมูลบริษัท','ใช้เป็นหัวเอกสารทุกใบ เห็นเฉพาะเจ้าของและฝ่ายบัญชี')}<form class="panelbody ac-grid" data-acform="co">${F('name','ชื่อบริษัท (ไทย)','wide')}${F('en','ชื่อบริษัท (อังกฤษ)','wide')}${F('addr','ที่อยู่','wide','area')}${F('taxId','เลขประจำตัวผู้เสียภาษี')}${F('branch','สำนักงานใหญ่ / สาขา')}${F('phone','โทรศัพท์')}${F('vat','อัตรา VAT (%)','','num')}${F('wht','หัก ณ ที่จ่ายเริ่มต้น (%)','','num')}${F('pfxinv','ตัวอักษรนำหน้าเลขใบแจ้งหนี้')}${F('pfxrc','ตัวอักษรนำหน้าเลขใบเสร็จ/ใบกำกับภาษี')}${F('pfxqt','ตัวอักษรนำหน้าเลขใบเสนอราคา')}${F('fuelMk','บวกจากต้นทุนเป็นราคาขาย (%)','','num')}${F('fuelKmpl','รถวิ่งกี่ กม./ลิตร (คิดค่าน้ำมัน)','','num')}${F('note','ข้อความหมายเหตุท้ายเอกสาร','wide','area')}<div class="wide ac-actions"><button class="primary" type="submit">บันทึกข้อมูลบริษัท</button></div></form></div>`}
