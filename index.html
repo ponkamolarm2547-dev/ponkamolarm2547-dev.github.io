@@ -1575,7 +1575,7 @@ async function mpClick(e){
  else if(a==='go'){if(v==='country'){MP.zoom=false;MP.view='map';MP.sat=null}else if(v==='prov'){MP.zoom='prov';MP.view='map';MP.sat=null}else if(v==='sat'){MP.zoom='prov';MP.view='sat';MP.sat=null}else return}
  else if(a==='see'){const p=mpFind(v);if(!p)return;MP.sat=p;MP.view='sat';MP.zoom='prov';MP.prov=p.prov;MP.reg=Object.keys(MP_REG).find(r=>MP_REG[r].split(' ').includes(p.prov));mpDraw();mpQ('[data-mpx="satbox"]').scrollIntoView({block:'nearest',behavior:mpStill()?'auto':'smooth'});return}
  else if(a==='add'){const p=mpFind(v);if(!p)return;if(MP.route.some(r=>r.id===v)){mpMsg('เลือกจุดนี้ไว้แล้ว');return}if(MP.route.length>=25){mpMsg('เลือกได้ไม่เกิน 25 จุด');return}MP.route.push(p);MP.road='';
-  if(!window.__fuel)fetch('/.netlify/functions/fuelprice').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.diesel){window.__fuel={diesel:+j.diesel,date:j.date,at:Date.now()};mpCost()}}).catch(()=>{})}
+  if(!window.__fuel)tcFn('tc-fuel').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.diesel){window.__fuel={diesel:+j.diesel,date:j.date,at:Date.now()};mpCost()}}).catch(()=>{})}
  else if(a==='del'){MP.route.splice(+v,1);MP.road=''}
  else if(a==='clear'){MP.route=[];MP.road=''}
  else if(a==='addform')MP.adding=!MP.adding;
@@ -1724,7 +1724,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-ac],
  else if(a==='mkinv'){const s=get(id);if(s){const d=acNewDoc('inv');d.custId=s.custId;d.cust=s.cust;d.vat=s.vat;d.vatRate=s.vatRate;d.wht=!!s.wht;d.whtRate=s.whtRate||d.whtRate;d.items=JSON.parse(JSON.stringify(s.items));d.disc=s.disc||0;d.discType=s.discType||'baht';d.note='อ้างอิงใบเสนอราคาเลขที่ '+s.no;d.fromQt={id:s._id,no:s.no};const cu=s.custId&&acAll()[s.custId];if(cu&&cu.credit!=null&&cu.credit!=='')d.credit=+cu.credit;acGo('ac_inv',d)}}
  else if(a==='lookup'){const ctx=b.dataset.ctx,lab=b.closest('label'),inp=lab.querySelector('input'),msg=lab.querySelector('.ac-lkm'),tin=(inp.value||'').replace(/\D/g,'');if(tin.length!==13){msg.textContent='กรอกเลขภาษีให้ครบ 13 หลักก่อน';return}
   b.disabled=true;msg.textContent='กำลังค้นหา…';
-  try{const r=await fetch('/.netlify/functions/rdlookup?tin='+tin),j=await r.json();if(!r.ok)throw new Error(j.error||'ค้นไม่สำเร็จ');
+  try{const r=await tcFn('tc-rd','?tin='+tin),j=await r.json();if(!r.ok)throw new Error(j.error||'ค้นไม่สำเร็จ');
    if(ctx==='doc'){const d=__ac.doc;d.cust.taxId=tin;d.cust.name=j.name;d.cust.addr=j.addr;d.cust.branch=j.branch;d.custId=d.custId&&acAll()[d.custId]&&acAll()[d.custId].taxId===tin?d.custId:'';tcAcctRender(true);const m2=document.querySelector('.ac-sec:not(.hidden) .ac-lkm');if(m2)m2.textContent='✓ เติมข้อมูลแล้ว ตรวจสอบก่อนบันทึก'}
    else{const f=b.closest('form');const set=(k,v)=>{const i=f.querySelector('[data-cf="'+k+'"]');if(i)i.value=v};set('taxId',tin);set('name',j.name);set('addr',j.addr);set('branch',j.branch);msg.textContent='✓ เติมข้อมูลแล้ว ตรวจสอบก่อนบันทึก'}}
   catch(err){msg.textContent=err.message||'ค้นไม่สำเร็จ';b.disabled=false}}
@@ -1825,7 +1825,7 @@ function acProdPrice(p){if(p&&(p.auto||acIsTrv(p))){const r=acFuelPerKm();if(r)r
 const acSell=c=>r2((+c||0)*(1+acTrvPct()/100));
 const acPriceText=p=>f2(acProdPrice(p))+' ฿';
 function acFuelLoad(){const f=window.__fuel;if(f&&f.at&&Date.now()-f.at<1800000)return;if(window.__fuelBusy)return;window.__fuelBusy=1;
- fetch('/.netlify/functions/fuelprice').then(r=>r.ok?r.json():null).then(j=>{window.__fuelBusy=0;if(j&&j.diesel){window.__fuel={diesel:+j.diesel,date:j.date,at:Date.now()};try{localStorage.setItem('tc_fuel',JSON.stringify(window.__fuel))}catch(e){}if(String(page)==='ac_prod'&&!__ac.prod)tcAcctRender(true)}}).catch(()=>{window.__fuelBusy=0})}
+ tcFn('tc-fuel').then(r=>r.ok?r.json():null).then(j=>{window.__fuelBusy=0;if(j&&j.diesel){window.__fuel={diesel:+j.diesel,date:j.date,at:Date.now()};try{localStorage.setItem('tc_fuel',JSON.stringify(window.__fuel))}catch(e){}if(String(page)==='ac_prod'&&!__ac.prod)tcAcctRender(true)}}).catch(()=>{window.__fuelBusy=0})}
 
 
 async function acReadXlsx(file){
@@ -2039,7 +2039,7 @@ function acXl(d,preview){const co=acCo(),rc=d.type==='rc';
 <script>'use strict';
 (function(){
 // ===== settings: filled in from the Supabase project (Project URL + publishable/anon key) =====
-const TC_URL='https://foqgggugqauqxopmwrhc.supabase.co';
+const TC_URL='https://foqgggugqauqxopmwrhc.supabase.co';window.tcFn=async(n,q)=>{const s=(await sb.auth.getSession()).data.session;return fetch(TC_URL+'/functions/v1/'+n+(q||''),{headers:{apikey:TC_KEY,authorization:'Bearer '+(s?s.access_token:'')}})};
 const TC_KEY='sb_publishable_klH7Css2vYmpNTYtgeKx2Q_rlhNOErf';
 const DOMAIN='teamchang.app';
 // ===========================================================================================
