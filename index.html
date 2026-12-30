@@ -2343,7 +2343,7 @@ document.addEventListener('click',async e=>{
 
 // ---------- boot ----------
 async function boot(){
-  if(TC_URL.startsWith('__')||!window.supabase){gate('<h2>ยังไม่ได้ตั้งค่า</h2><p>ยังไม่ได้ใส่ข้อมูลฐานข้อมูล Supabase ในไฟล์นี้</p>');return}
+  if(!window.supabase){await new Promise(done=>{const s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js';s.onload=s.onerror=done;setTimeout(done,10000);document.head.appendChild(s)})}   if(!window.supabase){gate('<h2>เชื่อมต่อไม่ได้</h2><p>ตรวจอินเทอร์เน็ต แล้วลองใหม่อีกครั้ง</p><button type=\'button\' onclick=\'location.reload()\'>ลองใหม่</button>');return}   if(TC_URL.startsWith('__')){gate('<h2>ยังไม่ได้ตั้งค่า</h2><p>ยังไม่ได้ใส่ข้อมูลฐานข้อมูล Supabase ในไฟล์นี้</p>');return}
   sb=window.supabase.createClient(TC_URL,TC_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
   const {data}=await sb.auth.getSession();
   if(data&&data.session){afterSignIn();return}
