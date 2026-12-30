@@ -844,6 +844,7 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 #ac_map .mp-nums{max-height:none;overflow:visible}
 @media(max-width:800px){#ac_map .st-body{grid-template-columns:minmax(0,1fr)}#ac_map .st-box{padding:12px}#ac_map .st-radar{max-width:280px}#ac_map .st-list{grid-template-columns:minmax(0,1fr);max-height:460px}}
 #ac_map .st-find{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px;font-size:13px;font-weight:700;color:#475569}#ac_map .st-find a{border:1px solid #1e4799;background:#eef4ff;border-radius:99px;padding:8px 14px;text-decoration:none;color:#102e58}
+#ac_map .st-rates{margin-top:8px;font-size:13px;font-weight:700;color:#475569}.st-rates b{font-size:11.5px;opacity:.7}.st-count{margin:10px 0 0;font-weight:700;color:#102e58;font-size:14px}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -1822,13 +1823,15 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-ehleave]'))docu
  if(e.target.closest('[data-evack]'))setTimeout(()=>{for(const b of document.querySelectorAll('.ev-box'))if(!b.querySelector('.ev-msg'))b.remove()},0)});
 (function(){let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>600000&&!staff()&&!document.querySelector('dialog[open]'))document.querySelector('#employeeTabs [data-etab=home]')?.click()})})();
 /* ที่พักรายวันรอบสาขา: รัศมี + รายชื่อจากข้อมูลเปิด (OpenStreetMap) + ราคาที่ทีมบันทึกเอง (ไม่เดาราคา) */
-const ST={radius:5,only:false,cache:{},geo:{},edit:null};
+const ST={radius:5,rate:'all',cache:{},geo:{},edit:null};
 const ST_MAX=600,ST_PPL=3;
 const stKm=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lng-a.lng)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const stOk=s=>+s.price>0&&+s.price<=ST_MAX&&+s.cap>=ST_PPL;
 /* ทีมอยากได้ห้องพักรายวัน/ม่านรูด ไม่เอาโรงแรม */
 const ST_ROOM=/ม่านรูด|โมเต็ล|motel|รีสอร์[ทต]|resort|รายวัน|ห้องพัก|ห้องเช่า|บ้านพัก|อพาร์[ทต]|แมนชั่น|mansion|apartment/i;
-const stIsRoom=x=>x.type!=='hotel'||ST_ROOM.test(x.name);
+const stIsRoom=x=>{if(x.type==='love_hotel'||/ม่านรูด|โมเต็ล|motel/i.test(x.name))return true;if(/โรงแรม|hotel/i.test(x.name))return false;return x.type!=='hotel'||ST_ROOM.test(x.name)};
+/* เรทราคา ใช้ราคาที่ทีมบันทึกไว้เท่านั้น */
+const ST_RATES=[['all','ทุกราคา',()=>true],['a','ไม่เกิน 400',p=>p>0&&p<=400],['b','401–500',p=>p>400&&p<=500],['c','501–600',p=>p>500&&p<=600],['d','เกิน 600',p=>p>600],['none','ยังไม่มีราคา',p=>!(p>0)]];
 const stType={love_hotel:'ม่านรูด',hotel:'ห้องพัก/รีสอร์ท',guest_house:'เกสต์เฮาส์',hostel:'โฮสเทล',motel:'โมเต็ล',apartment:'อพาร์ตเมนต์',chalet:'บ้านพัก',own:'ที่ทีมเพิ่มเอง'};
 const stTel=t=>String(t||'').split(/[;,]/)[0].replace(/[^\d+]/g,'');
 /* สาขาที่กำลังดู และพิกัดของมัน */
@@ -1857,7 +1860,7 @@ function stList(p,found){
  const saved=state.stays||[],used=new Set();
  const L=found.map(f=>{const s=saved.find(x=>x.osm===f.osm);if(s)used.add(s.id);return s?{...f,...s,type:f.type,phone:s.phone||f.phone,addr:f.addr,web:f.web}:f});
  for(const s of saved){if(used.has(s.id)||!s.lat)continue;if(stKm(p.pos,s)<=ST.radius)L.push({...s,type:s.type||'own'})}
- return L.map(x=>({...x,km:stKm(p.pos,x),ok:stOk(x)})).sort((a,b)=>b.ok-a.ok||a.km-b.km);
+ return L.map(x=>({...x,km:stKm(p.pos,x),ok:stOk(x)})).filter(x=>x.km<=ST.radius).sort((a,b)=>b.ok-a.ok||a.km-b.km);
 }
 function stRadar(p,L){
  const R=ST.radius,k=Math.cos(p.pos.lat*Math.PI/180),xy=x=>[((x.lng-p.pos.lng)*111.32*k/R*100).toFixed(1),(-(x.lat-p.pos.lat)*110.57/R*100).toFixed(1)];
@@ -1882,17 +1885,17 @@ window.tcStayDraw=function(){
  if(!p.pos||p.pos==='wait'||p.pos==='none'){box.innerHTML=h+`<p class="st-hint">${p.pos==='none'?'หาพิกัดสาขานี้จากชื่อไม่เจอ ใช้ปุ่มค้นใน Google Maps ได้':'สาขานี้ยังไม่มีพิกัด'}</p>${p.pos?'':'<button type="button" class="primary" data-st="locate">หาตำแหน่งจากชื่อสาขา</button> '}${p.pos==='wait'?'<p class="st-hint">กำลังค้นตำแหน่ง…</p>':''}${gbtn}`;return}
  const key=p.pos.lat.toFixed(4)+','+p.pos.lng.toFixed(4)+','+ST.radius,found=ST.cache[key];
  if(found===undefined){stFetch(p,key);return}
- const all=stList(p,Array.isArray(found)?found:[]),L=ST.only?all.filter(x=>x.ok):all;stShown=L;
- h+=`${gbtn}${p.approx?'<p class="st-hint">⚠️ ตำแหน่งสาขาค้นจากชื่อ อาจคลาดเคลื่อน ตรวจกับภาพดาวเทียมก่อน</p>':''}<div class="st-bar">${[3,5,10,20].map(r=>`<button type="button" data-st="radius" data-v="${r}" class="${ST.radius===r?'on':''}">${r} กม.</button>`).join('')}<label><input type="checkbox" data-st="only" ${ST.only?'checked':''}>เฉพาะตรงงบ (${all.filter(x=>x.ok).length})</label></div>`;
+ const all=stList(p,Array.isArray(found)?found:[]),rate=ST_RATES.find(r=>r[0]===ST.rate),L=all.filter(x=>rate[2](+x.price||0));stShown=L;
+ h+=`${gbtn}${p.approx?'<p class="st-hint">⚠️ ตำแหน่งสาขาค้นจากชื่อ อาจคลาดเคลื่อน ตรวจกับภาพดาวเทียมก่อน</p>':''}<div class="st-bar">${[3,5,10,20].map(r=>`<button type="button" data-st="radius" data-v="${r}" class="${ST.radius===r?'on':''}">${r} กม.</button>`).join('')}</div><div class="st-bar st-rates"><span>ราคา/คืน</span>${ST_RATES.map(([v,l,f])=>`<button type="button" data-st="rate" data-v="${v}" class="${ST.rate===v?'on':''}" aria-pressed="${ST.rate===v}">${l} <b>${all.filter(x=>f(+x.price||0)).length}</b></button>`).join('')}</div>${found==='wait'?'':`<p class="st-count">พบ ${L.length} แห่ง ในรัศมี ${ST.radius} กม.</p>`}`;
  if(found==='wait')h+='<p class="st-hint">กำลังค้นที่พัก…</p>';
  else{if(found==='error')h+='<p class="st-hint">ดึงรายชื่อจากข้อมูลเปิดไม่สำเร็จ <button type="button" data-st="retry">ลองใหม่</button></p>';
-  h+=`<div class="st-body">`+stRadar(p,L)+`<div class="st-list">${L.map((x,i)=>stCard(x,i,p)).join('')||`<p class="st-hint">${ST.only?'ยังไม่มีที่พักที่บันทึกว่าตรงงบในรัศมีนี้':'ข้อมูลเปิดยังไม่มีห้องพักรายวันในรัศมีนี้ กดค้นใน Google Maps ด้านบน แล้วบันทึกแห่งที่โทรถามแล้วเข้ามา'}</p>`}</div></div>`}
+  h+=`<div class="st-body">`+stRadar(p,L)+`<div class="st-list">${L.map((x,i)=>stCard(x,i,p)).join('')||`<p class="st-hint">${ST.rate!=='all'?'ยังไม่มีที่พักช่วงราคานี้ในรัศมีนี้ (ราคามาจากที่ทีมบันทึกเท่านั้น)':'ข้อมูลเปิดยังไม่มีห้องพักรายวันในรัศมีนี้ กดค้นใน Google Maps ด้านบน แล้วบันทึกแห่งที่โทรถามแล้วเข้ามา'}</p>`}</div></div>`}
  box.innerHTML=h+`<div class="st-foot"><button type="button" class="primary" data-st="new">+ เพิ่มที่พักที่รู้จัก</button></div><p class="st-src">รายชื่อ: © ผู้ร่วมสร้าง OpenStreetMap (อาจไม่ครบ) · ราคาและจำนวนคนมาจากที่ทีมบันทึก โทรยืนยันก่อนเข้าพัก</p>`;
 };
 function stClick(e){
  const t=e.target.closest('[data-st]');if(!t)return;const a=t.dataset.st,v=t.dataset.v,p=stPoint();
  if(a==='radius')ST.radius=+v;
- else if(a==='only')ST.only=t.checked;
+ else if(a==='rate')ST.rate=v;
  else if(a==='locate')return stLocate(p);
  else if(a==='retry'){for(const k in ST.cache)if(ST.cache[k]==='error')delete ST.cache[k]}
  else if(a==='new')return stForm(null,p);
