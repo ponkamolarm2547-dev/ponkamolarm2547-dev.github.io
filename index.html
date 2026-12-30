@@ -1671,9 +1671,11 @@ function tcHomeHtml(){
  document.addEventListener('click',toToday,true);document.addEventListener('change',toToday,true);
  document.addEventListener('change',e=>{if(e.target.closest?.('#home'))setTimeout(draw,0)});
  document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('#adminTabs [data-page]'))touched=true;const g=e.target.closest('[data-hm]');if(g){tab(g.dataset.hm)?.click();window.scrollTo(0,0);return}setTimeout(draw,0)});
- setInterval(()=>{const b=tab('home'),n=document.getElementById('adminTabs');
-  /* เปิดเว็บแล้วเข้าหน้าภาพรวมก่อน */
-  if(!landed&&b&&n&&n.offsetParent&&state.workers.length){landed=true;if(!touched)b.click()}
+ /* เปิดเว็บแล้วเข้าหน้าภาพรวมเสมอ (คอมและมือถือ) และเมื่อกลับมาหลังพักเกิน 10 นาที */
+ const goHome=()=>{const b=tab('home'),app=document.getElementById('tcDemo');if(!b||!app||app.hidden||!['owner','office'].includes(window.__TC_ROLE))return false;b.click();window.scrollTo(0,0);return true};
+ const first=setInterval(()=>{if(landed||touched||(landed=goHome()))clearInterval(first)},100);
+ let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>600000&&!document.querySelector('dialog[open]'))goHome()});
+ setInterval(()=>{
   draw()},1500);
 })();
 /* วันสำคัญของบริษัทในปฏิทิน: เลือกคนที่เกี่ยวข้อง เห็นเฉพาะคนนั้น (แอดมินเห็นทั้งหมด) */
