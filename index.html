@@ -1726,7 +1726,7 @@ document.addEventListener('click',ev=>{const t=ev.target.closest('[data-evnew],[
 document.addEventListener('submit',ev=>{if(ev.target.id!=='evForm')return;ev.preventDefault();if(!staff())return;
  const f=new FormData(ev.target),title=String(f.get('title')).trim(),date=f.get('date');if(!title||!date)return;
  state.events=state.events||[];const old=state.events.find(x=>x.id===evEditing),data={id:old?.id||uid(),title,date,repeat:f.get('repeat'),lead:+f.get('lead'),note:String(f.get('note')).trim(),people:f.getAll('p')};
- for(const id of data.people.filter(id=>id!=='office'&&!old?.people?.includes(id)))pushNotice(id,'วันสำคัญ: '+title,fmtDate(date)+(evRepeat[data.repeat]?' · '+evRepeat[data.repeat]:''));
+ for(const id of data.people.filter(id=>!old?.people?.includes(id)||old.date!==data.date))pushNotice(id,'วันสำคัญ: '+title,fmtDate(date)+(evRepeat[data.repeat]?' · '+evRepeat[data.repeat]:''));
  if(old)Object.assign(old,data);else state.events.push(data);
  document.getElementById('evDialog').close();document.getElementById('jobMonth').value=date.slice(0,7);jobFilter='';update('บันทึกวันสำคัญแล้ว')});
 /* แบบ Google Calendar: กดวันเพื่อดู/สร้าง, กดรายการเพื่อแก้ไข, ชื่อเดือนตัวใหญ่ */
