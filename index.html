@@ -3054,11 +3054,12 @@ async function tcBackup(){const b=el('tcBkBtn');if(!b||b.disabled)return;b.disab
 .ac-subtabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;margin:0 0 14px;background:#fff;border:1px solid #d4dfed;border-radius:14px}
 .ac-subtabs button{flex:1 1 auto;border:0;background:transparent;color:#475569;border-radius:10px;padding:10px 12px;font-weight:700;font-size:13.5px;white-space:nowrap}
 .ac-subtabs button:hover{background:#eef4ff}.ac-subtabs button.on{background:#1e4799;color:#fff}
+.ac-sub2{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;border-top:1px solid #edf1f8;padding-top:6px}.ac-subtabs .ac-sub2 button{font-weight:600;font-size:13px;padding:8px 10px}.ac-subtabs .ac-sub2 button.on{background:#e1edff;color:#102e58}
 @media(max-width:600px){.ac-subtabs button{font-size:12px;padding:8px}}@media print{.ac-subtabs{display:none!important}}</style>
 <script>(function(){
 const G=[['ภาพรวม',[['home','ภาพรวม']]],
 ['ปฏิทิน',[['jobs','ปฏิทิน']]],
-['เอกสาร',[['ac_qt','ใบเสนอราคา'],['ac_inv','ใบแจ้งหนี้ / วางบิล'],['ac_rc','ใบเสร็จ / ใบกำกับภาษี'],['ac_track','ติดตามเอกสาร'],['ac_buy','เอกสารซื้อ'],['ac_tax','ศูนย์ภาษี'],['ac_form','ฟอร์มเอกสาร']]],
+['เอกสาร',[['ac_buy','เอกสารซื้อ'],['ac_qt','ใบเสนอราคา','เอกสารขาย'],['ac_inv','ใบแจ้งหนี้ / วางบิล','เอกสารขาย'],['ac_rc','ใบเสร็จ / ใบกำกับภาษี','เอกสารขาย'],['ac_track','ติดตามเอกสาร','เอกสารขาย'],['ac_tax','ศูนย์ภาษี'],['ac_form','ฟอร์มเอกสารในบริษัท']]],
 ['แผนที่สาขา',[['ac_map','แผนที่สาขา']]],
 ['รายได้',[['ac_inc','รายได้']]],
 ['ลูกค้าและสินค้า',[['ac_cust','ลูกค้า'],['ac_prod','สินค้า / บริการ'],['ac_co','ข้อมูลบริษัท']]],
@@ -3074,17 +3075,20 @@ function arrange(){const n=nav(),seq=ORDER.flatMap(o=>G.find(x=>x[0]===o)[1].map
  const box=now[0]?.parentNode;if(box&&now.every(b=>b.parentNode===box))for(const b of seq)box.appendChild(b)}
 function sync(){if(!nav())return;
  arrange();
- for(const [name,items] of G){const have=items.map(([k,l])=>({k,l,b:btn(k)})).filter(x=>x.b),vis=have.filter(x=>!x.b.classList.contains('hidden'));
+ for(const [name,items] of G){const have=items.map(([k,l,g])=>({k,l,g,b:btn(k)})).filter(x=>x.b),vis=have.filter(x=>!x.b.classList.contains('hidden'));
   const cur=vis.find(x=>x.b.classList.contains('active')),rep=vis[0];
   for(const x of have){tog(x.b,'tc-g',x!==rep);tog(x.b,'tc-grp-on',x===rep&&!!cur)}
   if(rep&&items.length>1){const s=rep.b.querySelector('span');if(s&&s.textContent!==name)s.textContent=name;if(rep.b.title&&rep.b.title!==name)rep.b.title=name}
   for(const x of vis){const sec=document.getElementById(x.k);if(!sec)continue;const old=sec.querySelector(':scope>.ac-subtabs');
    const want=x===cur&&vis.length>1&&!sec.querySelector('[data-acform="doc"]');
    if(!want){if(old)old.remove();continue}
-   const sig=x.k+':'+vis.map(y=>y.k).join(',');
+   const sig=x.k+':'+vis.map(y=>y.k).join(',')+':2';
    if(old&&old.dataset.sig===sig&&sec.firstElementChild===old)continue;if(old)old.remove();
    const d=document.createElement('div');d.className='ac-subtabs';d.dataset.sig=sig;
-   for(const y of vis){const b=document.createElement('button');b.type='button';b.dataset.sub=y.k;b.textContent=y.l;if(y===x)b.className='on';d.appendChild(b)}
+   const mk=(box,y,label,on)=>{const b=document.createElement('button');b.type='button';b.dataset.sub=y.k;b.textContent=label;if(on)b.className='on';box.appendChild(b)};
+   const seen=new Set();for(const y of vis){if(!y.g){mk(d,y,y.l,y===x);continue}if(seen.has(y.g))continue;seen.add(y.g);mk(d,y,y.g,x.g===y.g)}
+   /* แถวที่สอง: เมนูย่อยของกลุ่มที่เปิดอยู่ */
+   if(x.g){const two=document.createElement('div');two.className='ac-sub2';for(const y of vis)if(y.g===x.g)mk(two,y,y.l,y===x);d.appendChild(two)}
    sec.prepend(d)}}}
 let t=0;const later=()=>{if(!t)t=setTimeout(()=>{t=0;sync()},0)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(!b)return;e.preventDefault();e.stopPropagation();const n=btn(b.dataset.sub);if(n)n.click()},true);
