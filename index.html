@@ -1063,6 +1063,27 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
  if(want>0)state.advances.push(Object.assign({method:'เงินสด',note:''},keep||{},{id:keep?keep.id:uid(),worker:w.id,date:day(),amount:want}));
  i.blur();update(want>0?'แก้ยอดเบิกของ '+w.name+' วันนี้เป็น '+money(want)+' บาท แล้ว':'ลบยอดเบิกของ '+w.name+' วันนี้แล้ว')});
 
+/* ช่องเลือกเดือน: เปลี่ยนเป็น เดือน + ปี พ.ศ. เลือกได้ทุกปี (ช่องเดิมซ่อนไว้และยังเก็บค่าเหมือนเดิม) */
+(function(){const TH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+ const native=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
+ function wrap(inp){if(inp.dataset.mp)return;inp.dataset.mp='1';
+  const box=document.createElement('span'),ms=document.createElement('select'),ys=document.createElement('select');box.className='mp';ms.setAttribute('aria-label','เดือน');ys.setAttribute('aria-label','ปี พ.ศ.');
+  TH.forEach((t,i)=>ms.append(opt(String(i+1).padStart(2,'0'),t)));
+  const now=new Date().getFullYear();for(let y=now+10;y>=2015;y--)ys.append(opt(String(y),String(y+543)));
+  const sync=()=>{const [y,m]=(native.get.call(inp)||'').split('-');if(!y||!m)return;if(![...ys.options].some(o=>o.value===y))ys.append(opt(y,String(+y+543)));ys.value=y;ms.value=m};
+  Object.defineProperty(inp,'value',{configurable:true,get(){return native.get.call(inp)},set(v){native.set.call(inp,v);sync()}});
+  const pick=e=>{e.stopPropagation();native.set.call(inp,ys.value+'-'+ms.value);inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))};
+  for(const s of [ms,ys]){s.addEventListener('change',pick);s.addEventListener('input',e=>e.stopPropagation())}
+  box.append(ms,ys);inp.style.setProperty('display','none','important');inp.after(box);sync();
+  if(!native.get.call(inp)){ms.selectedIndex=-1;ys.selectedIndex=-1}}
+ const scan=()=>document.querySelectorAll('input[type=month]:not([data-mp])').forEach(wrap);
+ new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
+ const st=document.createElement('style');st.textContent='.mp{display:inline-flex;gap:6px;max-width:100%;vertical-align:middle}.mp select{width:auto!important;min-width:0;flex:1 1 auto;margin:0}';document.head.append(st)})();
+/* รายการตามแถวในใบสลีป */
+function SLIP_ITEMS(){return{1:['ค่าล่วงเวลา 1 เท่า','ค่าล่วงเวลา 1.5เท่า','ค่าล่วงเวลา 2 เท่า','ค่าล่วงเวลาอื่นๆ','ค่าครองชีพ','ค่าประจำตำแหน่ง','ค่าอาหาร','เบี้ยขยัน'],'-1':['หักมาสาย','หักขาดงาน','หักลาป่วย','หักลากิจ','หักลาอื่นๆ','เบิกล่วงหน้า','หักประกันแรกเข้า','หักเงินกู้','หักกองทุนสำรองเลี้ยงชีพ','หักสมทบประกันสังคม','หักภาษี','ค่าโทรศัพท์รายเดือน']}}
+function slipOpts(s){return SLIP_ITEMS()[s].map(v=>`<option value="${v}">${v}</option>`).join('')+'<option value="">อื่น ๆ (พิมพ์เอง)</option>'}
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='sdXType'&&t.id!=='sdXPick')return;const pick=document.getElementById('sdXPick'),name=document.getElementById('sdXName');if(t.id==='sdXType')pick.innerHTML=slipOpts(t.value);name.value=pick.value;name.hidden=!!pick.value;if(!pick.value)name.focus()});
 function slipDoc(w){const m=monthly(w),mon=month(),per=new Date(mon+'-01T12:00:00').toLocaleDateString('th-TH',{month:'long',year:'numeric'}),bal=typeof debtBal==='function'?debtBal(w):0;
  const baht=n=>Number(n||0).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
  const dmy=(y,mo,d)=>String(d).padStart(2,'0')+'/'+String(mo).padStart(2,'0')+'/'+(y+543);
@@ -1074,7 +1095,7 @@ function slipDoc(w){const m=monthly(w),mon=month(),per=new Date(mon+'-01T12:00:0
  const inc=[['อัตรา','',Number(w.rate)||0],[isMonthly(w)?'เงินเดือน':'ค่าแรง',isMonthly(w)?'':money(m.units)+' แรง',m.gross],
   ['ค่าล่วงเวลา 1 เท่า'],['ค่าล่วงเวลา 1.5เท่า'],['ค่าล่วงเวลา 2 เท่า'],['ค่าล่วงเวลาอื่นๆ','',null,'ค่าล่วงเวลา (OT)','OT','ค่าล่วงเวลา'],['ค่าครองชีพ'],['ค่าประจำตำแหน่ง'],['ค่าอาหาร'],['เบี้ยขยัน']]
   .map(([n,q,v,...alt])=>[n,q||'',v??take(true,n,...alt)]);
- const ded=[['หักมาสาย'],['หักขาดงาน'],['หักลาป่วย'],['หักลากิจ'],['หักลาอื่นๆ'],['เบิกล่วงหน้า','',m.advances-m.carry],['หักประกันแรกเข้า'],['หักเงินกู้','',(m.debt||0)+take(false,'หักเงินกู้')],['หักกองทุนสำรองเลี้ยงชีพ'],['หักสมทบประกันสังคม','',m.sso],['หักภาษี','',null,'ภาษี','ภาษีหัก ณ ที่จ่าย'],['ค่าโทรศัพท์รายเดือน','',null,'ค่าโทรศัพท์']]
+ const ded=[['หักมาสาย'],['หักขาดงาน'],['หักลาป่วย'],['หักลากิจ'],['หักลาอื่นๆ'],['เบิกล่วงหน้า','',m.advances-m.carry+take(false,'เบิกล่วงหน้า')],['หักประกันแรกเข้า'],['หักเงินกู้','',(m.debt||0)+take(false,'หักเงินกู้')],['หักกองทุนสำรองเลี้ยงชีพ'],['หักสมทบประกันสังคม','',m.sso+take(false,'หักสมทบประกันสังคม','ประกันสังคม')],['หักภาษี','',null,'ภาษี','ภาษีหัก ณ ที่จ่าย'],['ค่าโทรศัพท์รายเดือน','',null,'ค่าโทรศัพท์']]
   .map(([n,q,v,...alt])=>[n,q||'',v??take(false,n,...alt)]);
  for(const x of xs)if(!x.used)(x.v>0?inc:ded).push([escape(x.note||'รายการอื่น'),'',Math.abs(x.v)]);
  const totalInc=inc.slice(1).reduce((s,r)=>s+r[2],0),totalDed=ded.reduce((s,r)=>s+r[2],0),n=Math.max(inc.length,ded.length);
@@ -1087,7 +1108,7 @@ function slipDoc(w){const m=monthly(w),mon=month(),per=new Date(mon+'-01T12:00:0
   <tbody>${Array.from({length:n},(_,i)=>`<tr>${cells(inc[i])}${cells(ded[i])}${i?'':side}</tr>`).join('')}</tbody>
   <tfoot><tr><th colspan="2">รวมเงินได้</th><td class="n">${baht(totalInc)}</td><th colspan="2">รวมรายการหัก</th><td class="n">${baht(totalDed)}</td><td class="dt"><span>วันที่ / Date</span><span>${issued}</span></td></tr></tfoot></table>
   ${bal>0?`<p class="debt">หนี้คงเหลือ ณ สิ้นงวด: ${baht(bal)} บาท</p>`:''}</section>`;
- const edit=(typeof roleMode==='function'&&roleMode()!=='employee')?`<div class="sd-edit"><h4>✏️ เพิ่มรายการในสลิป (เดือน ${escape(per)})</h4>${m.xs.map(x=>`<div class="sd-xrow"><span>${x.amount>0?'รายได้':'หัก'} · ${escape(x.note||'')}</span><b>${money(Math.abs(x.amount))}</b><button type="button" data-xdel="${escape(x.id)}" data-xw="${escape(w.id)}">ลบ</button></div>`).join('')}<div class="sd-xadd"><select id="sdXType"><option value="1">+ รายได้เพิ่ม</option><option value="-1">− รายการหัก</option></select><input id="sdXName" list="sdXList" placeholder="ชื่อรายการ เช่น ค่าอาหาร"><datalist id="sdXList">${['ค่าล่วงเวลา 1 เท่า','ค่าล่วงเวลา 1.5เท่า','ค่าล่วงเวลา 2 เท่า','ค่าครองชีพ','ค่าประจำตำแหน่ง','ค่าอาหาร','เบี้ยขยัน','ค่ารถ','ค่าน้ำมัน','โบนัส','หักมาสาย','หักขาดงาน','หักลาป่วย','หักลากิจ','หักภาษี','ค่าโทรศัพท์รายเดือน'].map(v=>`<option value="${v}">`).join('')}</datalist><input id="sdXAmt" type="number" min="0" step="any" inputmode="decimal" placeholder="บาท"><button type="button" class="primary" data-xadd="${escape(w.id)}">เพิ่ม</button></div></div>`:'';
+ const edit=(typeof roleMode==='function'&&roleMode()!=='employee')?`<div class="sd-edit"><h4>✏️ เพิ่มรายการในสลิป (เดือน ${escape(per)})</h4>${m.xs.map(x=>`<div class="sd-xrow"><span>${x.amount>0?'รายได้':'หัก'} · ${escape(x.note||'')}</span><b>${money(Math.abs(x.amount))}</b><button type="button" data-xdel="${escape(x.id)}" data-xw="${escape(w.id)}">ลบ</button></div>`).join('')}<div class="sd-xadd"><select id="sdXType" aria-label="ประเภท"><option value="1">+ รายได้เพิ่ม</option><option value="-1">− รายการหัก</option></select><select id="sdXPick" aria-label="รายการตามใบสลีป">${slipOpts(1)}</select><input id="sdXName" value="${SLIP_ITEMS()[1][0]}" placeholder="พิมพ์ชื่อรายการ" hidden><input id="sdXAmt" type="number" min="0" step="any" inputmode="decimal" placeholder="บาท"><button type="button" class="primary" data-xadd="${escape(w.id)}">เพิ่ม</button></div><small>เบิกล่วงหน้า ประกันสังคม และเงินกู้ ระบบใส่ให้แล้ว เลือกเพิ่มตรงนี้คือบวกเข้าไปอีก</small></div>`:'';
  const zoom=Math.min(1,(window.innerWidth-24)/794);
  return `<style>#slipDoc .es-sheet{max-width:none;width:794px;padding:24px 26px;border-radius:4px;color:#000;font-size:11.5px;line-height:1.35}
 .es-title{margin-left:auto;width:max-content;border:2px solid #000;padding:8px 22px;font-size:15px;font-style:italic;letter-spacing:2px}
@@ -1109,6 +1130,8 @@ function slipDoc(w){const m=monthly(w),mon=month(),per=new Date(mon+'-01T12:00:0
 .es .debt{margin:4px 0 0;font-size:11px}
 .cut{margin:22px 0 4px;padding-top:12px;border-top:1.5px dotted #000;text-align:center}
 @media print{@page{size:A4;margin:7mm}#slipDoc .es-sheet{zoom:1!important;width:100%;padding:0;box-shadow:none}.sd-edit{display:none!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+#slipDoc .sd-edit .sd-xadd select{min-width:0;max-width:100%}#slipDoc .sd-edit small{display:block;margin-top:6px;color:#5b6b85}#slipDoc .sd-edit input[hidden]{display:none}
 </style><div class="sd-bar"><button class="primary" id="sdPrint">พิมพ์ / บันทึกเป็น PDF</button><button id="sdClose">ปิด</button></div>${edit}
  <article class="sd-sheet es-sheet" style="zoom:${zoom}"><div class="es-title">ใบจ่ายเงินเดือน ( PAY E-SLIP )</div>${copy}<div class="cut">สำเนาส่วนนี้เก็บเป็นหลักฐานสำหรับฝ่ายบัญชี</div>${copy}</article>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-slipdoc]');if(!b)return;e.preventDefault();e.stopPropagation();const w=worker(b.dataset.slipdoc);if(!w)return;
