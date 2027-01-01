@@ -903,6 +903,9 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 @media(prefers-reduced-motion:reduce){.by-load i,.by-prog>i,.by-bar span{animation-duration:3s}}
 .by-body.has{grid-template-columns:220px minmax(0,1fr)}.by-body.has button.by-shot{height:290px;border-style:solid;background:#fff}.by-body.has .by-shot img{width:100%;height:288px;object-fit:contain}.by-body.has .by-load{height:290px}
 @media(max-width:700px){.by-body.has{grid-template-columns:1fr}.by-body.has button.by-shot{height:260px}.by-body.has .by-shot img{height:258px}.by-body.has .by-load{height:120px}}
+.by-f u{text-decoration:none;color:#1e4799;font-size:15px}.by-f.lack span{color:#102e58}.by-f.lack input,.by-f.lack select{border:2.5px solid #102e58;background:#e1edff}.by-f.lack span::after{content:" (ต้องกรอก)"}
+.by-body.has button.by-shot{height:100%;min-height:290px;max-height:420px}.by-body.has .by-shot img{height:100%;max-height:416px}.by-body.has .by-photo{grid-template-rows:1fr auto;align-content:stretch}
+@media(max-width:700px){.by-body.has button.by-shot{height:260px;min-height:0}.by-body.has .by-photo{grid-template-rows:auto}}
 .tx{color:#102e58;min-width:0}.tx button{font-weight:700;border:1px solid #c9d6ec;background:#fff;color:#1e4799;border-radius:10px;padding:8px 14px;min-height:0}
 .tx-hero{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:18px 20px;border-radius:16px;background:linear-gradient(120deg,#102e58,#1e4799);color:#fff}.tx-hero h2{margin:0;font-size:21px;color:#fff}.tx-hero p{margin:3px 0 0;color:#c9dcff;font-size:13px}.tx-hero input{width:auto;margin:0 0 0 auto}.tx-next{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 14px}.tx-next b{display:block;font-size:18px}
 .tx-tabs{display:flex;flex-wrap:wrap;gap:6px;background:#fff;border:1px solid #d4dfed;border-radius:14px;padding:6px;margin:12px 0}.tx .tx-tabs button{flex:1;border:0;color:#475569;white-space:nowrap}.tx .tx-tabs button.on{background:#1e4799;color:#fff}
@@ -2064,7 +2067,7 @@ const byTax=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===13&&d[
 const byDupKey=r=>r.s&&r.n?(r.s+'|'+r.n+'|'+byNum(r.a)).replace(/\s/g,'').toLowerCase():'';
 const byLate=(r,at)=>{if(r.t!=='full'||!r.d||!at)return false;const a=new Date(r.d),b=new Date(at);return (b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth()>6};
 function byNewRow(){const l=BUY.cur.rows[BUY.cur.rows.length-1];return{k:uid(),no:'',d:l?.d||today(),s:'',tax:'',br:'',n:'',t:'full',c:'parts',a:'',v:'',j:l?.j||''}}
-function byNewSet(){BUY.cur={id:'',by:'',received:today(),advance:'',rows:[]};BUY.cur.rows.push(byNewRow());BUY.dirty=false}
+function byNewSet(){BUY.check=false;BUY.cur={id:'',by:'',received:today(),advance:'',rows:[]};BUY.cur.rows.push(byNewRow());BUY.dirty=false}
 function byWarns(r,i){const w=[],key=byDupKey(r),c=BUY.cur;
  if(key&&(c.rows.findIndex(x=>byDupKey(x)===key)<i||byAll().some(s=>s.id!==c.id&&s.rows.some(x=>byDupKey(x)===key))))w.push([1,'บิลซ้ำกับที่เคยกรอก']);
  if(!r.s||!byNum(r.a))w.push([1,'ยังกรอกไม่ครบ']);
@@ -2077,16 +2080,19 @@ function byWarns(r,i){const w=[],key=byDupKey(r),c=BUY.cur;
  return w}
 function byTotals(){const c=BUY.cur;let tot=0,vat=0,bad=0,n=0;c.rows.forEach((r,i)=>{const w=byWarns(r,i),dup=w.some(x=>x[1].startsWith('บิลซ้ำ'));if(w.some(x=>x[0]))bad++;if(!dup&&byNum(r.a)){n++;tot+=byNum(r.a);if(!byLate(r,c.received))vat+=byVat(r)}});return{tot,vat,bad,n,pay:tot-byNum(c.advance)}}
 const byOpt=(l,v)=>l.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
-function byRowHtml(r,i){const f=(k,label,span,attr)=>`<label class="by-f s${span}"><span>${label}</span><input data-k="${k}" value="${escape(r[k]??'')}" ${attr||''}></label>`;
+/* ช่องที่ต้องกรอกก่อนบันทึก (มี * กำกับ) */
+const byNeed=r=>[['s','ร้าน'],['a','ยอดรวม'],['d','วันที่ในบิล'],...(r.t==='full'?[['n','เลขที่บิล']]:[])].filter(([k])=>k==='a'?!(byNum(r.a)>0):!String(r[k]||'').trim());
+const byStar=(r,k)=>['s','a','d'].includes(k)||(k==='n'&&r.t==='full')?' <u>*</u>':'';
+function byRowHtml(r,i){const lack=BUY.check?byNeed(r).map(x=>x[0]):[];const f=(k,label,span,attr)=>`<label class="by-f s${span}${lack.includes(k)?' lack':''}"><span>${label}${byStar(r,k)}</span><input data-k="${k}" value="${escape(r[k]??'')}" ${attr||''}></label>`;
  const sel=(k,label,span,list)=>`<label class="by-f s${span}"><span>${label}</span><select data-k="${k}">${byOpt(list,r[k])}</select></label>`,img=BUY.img[r.k];
  const busy=BUY.busy[r.k],queued=BUY.wait[r.k],done=BUY.read[r.k];
  return `<div class="by-row${r.ok?' ok':''}${busy?' reading':''}" data-i="${i}"><div class="by-top"><b><i>${i+1}</i>${escape(r.no||'บิลใหม่')}</b><button type="button" data-by="del" aria-label="ลบบิลที่ ${i+1}">ลบ</button></div>
  ${busy?'<div class="by-bar"><span></span></div>':done?`<p class="by-state ${done}" role="status">${done==='ok'?'✓ อ่านเสร็จแล้ว ตรวจตัวเลขแล้วกดถูกต้อง':'อ่านไม่สำเร็จ กรอกเองหรือกด "อ่านใหม่"'}</p>`:''}<div class="by-body${img?' has':''}"><div class="by-photo">${busy||queued?`<div class="by-load" role="status">${busy?'<i></i><b>กำลังอ่าน</b>':'<b>รอคิว</b>'}</div>`:img?`<button type="button" class="by-shot" data-by="view" aria-label="ดูภาพบิลขนาดใหญ่">${BUY.prev[r.k]?`<img src="${BUY.prev[r.k]}" alt="ภาพบิล">`:byIsPdf(img)?'<b>📄</b>ไฟล์ PDF':`<img src="${img}" alt="ภาพบิล">`}</button><button type="button" data-by="read">อ่านใหม่</button>`:'<button type="button" class="by-shot" data-by="shot"><b>📷</b>ถ่าย / แนบไฟล์</button>'}</div>
- <div class="by-grid">${f('s','ร้าน',6,'list="byShops"')}${f('a','ยอดรวม (บาท)',3,'type="number" min="0" step="any" inputmode="decimal" class="by-money"')}${sel('t','ประเภทบิล',3,BY_T)}
- ${r.t==='full'?f('d','วันที่ในบิล',4,'type="date"')+f('n','เลขที่บิล',4)+sel('c','หมวด',4,BY_C):sel('c','หมวด',6,BY_C)}</div></div>
- <details class="by-det"${r.open?' open':''}><summary>รายละเอียดอื่น</summary><div class="by-grid">${r.t==='full'?'':f('d','วันที่ในบิล',6,'type="date"')+f('n','เลขที่บิล',6)}
- ${f('j','งาน',12)}${f('v','VAT (เว้นว่าง = คิดให้)',6,'type="number" min="0" step="any" inputmode="decimal"')}<div class="by-f s6"><span>ก่อน VAT</span><output></output></div>
- ${f('tax','เลขภาษีผู้ขาย (นิติบุคคล)',6,'inputmode="numeric" maxlength="17"')}${f('br','สำนักงานใหญ่ / สาขา',6)}</div></details><div class="by-warn"></div><div class="by-foot"><button type="button" class="by-ok" data-by="ok" aria-pressed="${!!r.ok}">${r.ok?'☑':'☐'} ถูกต้อง</button><button type="button" data-by="edit"${r.ok?'':' disabled'}>✎ แก้ไข</button></div></div>`}
+ ${(()=>{const full=r.t==='full',money=(span)=>f('a','ยอดรวม (บาท)',span,'type="number" min="0" step="any" inputmode="decimal" class="by-money"'),date=f('d','วันที่ในบิล',6,'type="date"'),no=f('n','เลขที่บิล',6),
+  more=`${f('v','VAT (เว้นว่าง = คิดให้)',6,'type="number" min="0" step="any" inputmode="decimal"')}<div class="by-f s6"><span>ก่อน VAT</span><output></output></div>${f('tax','เลขภาษีผู้ขาย (นิติบุคคล)',6,'inputmode="numeric" maxlength="17"')}${f('br','สำนักงานใหญ่ / สาขา',6)}`;
+  if(img)return `<div class="by-grid">${f('s','ร้าน',12,'list="byShops"')}${money(6)}${sel('t','ประเภทบิล',6,BY_T)}${date}${no}${sel('c','หมวด',6,BY_C)}${f('j','งาน',6)}${more}</div></div>`;
+  return `<div class="by-grid">${f('s','ร้าน',6,'list="byShops"')}${money(3)}${sel('t','ประเภทบิล',3,BY_T)}${full?f('d','วันที่ในบิล',4,'type="date"')+f('n','เลขที่บิล',4)+sel('c','หมวด',4,BY_C):date+sel('c','หมวด',6,BY_C)}</div></div>
+ <details class="by-det"${r.open?' open':''}><summary>รายละเอียดอื่น</summary><div class="by-grid">${full?'':no}${f('j','งาน',full?12:6)}${more}</div></details>`})()}<div class="by-warn"></div><div class="by-foot"><button type="button" class="by-ok" data-by="ok" aria-pressed="${!!r.ok}">${r.ok?'☑':'☐'} ถูกต้อง</button><button type="button" data-by="edit"${r.ok?'':' disabled'}>✎ แก้ไข</button></div></div>`}
 function byShopList(){const m=new Map();for(const s of byAll())for(const r of s.rows)if(r.s)m.set(r.s,r);return m}
 function byLive(){if(!BUY.root)return;const c=BUY.cur;
  BUY.root.querySelectorAll('.by-row.ok').forEach(el=>el.querySelectorAll('.by-grid input,.by-grid select,[data-by="del"],[data-by="read"],[data-by="shot"]').forEach(x=>x.disabled=true));
@@ -2097,7 +2103,7 @@ function byHistory(){const m=BUY.month||today().slice(0,7),sets=[...byAll()].fil
  return `<div class="by-head"><h3>สรุปรายเดือน</h3><input type="month" data-by-month value="${m}" aria-label="เลือกเดือน"><button type="button" data-by="csv">ส่งออกไฟล์ (CSV)</button></div><p class="by-msum">${n} บิล · ยอดซื้อ ${byBaht(tot)} · ภาษีซื้อ ${byBaht(vat)} · หัก ณ ที่จ่าย ${byBaht(wht)}</p>${sets.map(s=>`<div class="by-set"><span><b>${escape(fmtDate(s.received))}</b> ${escape(s.by||'ไม่ระบุคนส่ง')} · ${s.rows.length} บิล · ${byBaht(s.rows.reduce((x,r)=>x+byNum(r.a),0))}</span><button type="button" data-by="open" data-v="${s.id}">เปิด</button><button type="button" data-by="drop" data-v="${s.id}">ลบ</button></div>`).join('')||'<p class="by-msum">เดือนนี้ยังไม่มีชุดบิล</p>'}`}
 function byDraw(){if(!BUY.root)return;const c=BUY.cur,names=(window.__tc.state.workers||[]).map(w=>w.name);
  BUY.root.innerHTML=`<div class="by-hero"><div><h2>เอกสารซื้อ</h2><p>กรอกบิลที่ลูกน้องรวมมาส่ง</p></div><button type="button" data-by="new">+ รับชุดบิลใหม่</button></div>
- <div class="by-card"><h3><i>1</i>รับบิลจากใคร</h3><div class="by-batch"><label class="by-f"><span>คนส่งบิล</span><input data-set="by" list="byNames" value="${escape(c.by)}"></label><label class="by-f"><span>วันที่รับ</span><input type="date" data-set="received" value="${c.received}"></label><label class="by-f"><span>เงินที่รับไปก่อน (ถ้ามี)</span><input type="number" min="0" data-set="advance" value="${escape(c.advance)}"></label></div></div>
+ <div class="by-card"><h3><i>1</i>รับบิลจากใคร</h3><div class="by-batch"><label class="by-f${BUY.check&&!String(c.by).trim()?' lack':''}"><span>คนส่งบิล <u>*</u></span><input data-set="by" list="byNames" value="${escape(c.by)}"></label><label class="by-f${BUY.check&&!c.received?' lack':''}"><span>วันที่รับ <u>*</u></span><input type="date" data-set="received" value="${c.received}"></label><label class="by-f"><span>เงินที่รับไปก่อน (ถ้ามี)</span><input type="number" min="0" data-set="advance" value="${escape(c.advance)}"></label></div></div>
  <div class="by-card"><h3><i>2</i>ถ่ายหรือกรอกบิล</h3><div class="by-head"><button type="button" class="main" data-by="shots">📷 ถ่ายรูป หรือแนบไฟล์บิล</button><small>รูปหรือ PDF เลือกหลายไฟล์ได้ 1 ไฟล์ = 1 บิล · Gemini (ฟรี) ช่วยอ่าน ตรวจตัวเลขก่อนบันทึก · ระบบไม่เก็บรูป/ไฟล์ เก็บตัวจริงและไฟล์ e-Tax ไว้เอง</small></div>
  ${BUY.prog?`<div class="by-prog" role="status"><i></i><div><b>กำลังอ่านบิล ${Math.min(BUY.prog.done+1,BUY.prog.total)} จาก ${BUY.prog.total}</b><span><em style="width:${Math.round(BUY.prog.done/BUY.prog.total*100)}%"></em></span></div></div>`:''}
  ${c.rows.map(byRowHtml).join('')}<button type="button" class="by-more" data-by="add">+ กรอกเองอีกใบ</button></div>
@@ -2136,8 +2142,12 @@ async function byFiles(files,at){const c=BUY.cur,rows=[];
 function byAssign(c){const ym=String(+c.received.slice(0,4)+543).slice(2)+c.received.slice(5,7),pre='PB-'+ym+'-';
  let max=0;for(const s of [...byAll(),c])for(const r of s.rows)if(String(r.no).startsWith(pre))max=Math.max(max,+r.no.slice(pre.length)||0);
  for(const r of c.rows)if(!r.no)r.no=pre+String(++max).padStart(3,'0')}
-function bySave(){const c=BUY.cur;c.rows=c.rows.filter(r=>r.s||byNum(r.a));
+function bySave(){const c=BUY.cur;c.rows=c.rows.filter(r=>r.s||byNum(r.a)||BUY.img[r.k]);
  if(!c.rows.length){c.rows.push(byNewRow());byDraw();return tcAlert('ยังไม่มีบิลให้บันทึก')}
+ const miss=[];if(!String(c.by).trim())miss.push('คนส่งบิล');if(!c.received)miss.push('วันที่รับ');
+ c.rows.forEach((r,i)=>{const l=byNeed(r);if(l.length)miss.push('บิลที่ '+(i+1)+': '+l.map(x=>x[1]).join(', '))});
+ if(miss.length){BUY.check=true;byDraw();BUY.root.querySelector('.lack')?.scrollIntoView({block:'center'});return tcAlert('ยังบันทึกไม่ได้ กรุณากรอก\n'+miss.join('\n'))}
+ BUY.check=false;
  byAssign(c);c.rows.forEach(r=>r.tax=byTax(r.tax));
  const state=window.__tc.state;state.purchases=state.purchases||[];if(!c.id)c.id=uid();
  const copy=JSON.parse(JSON.stringify(c)),old=state.purchases.find(s=>s.id===c.id);if(old)Object.assign(old,copy);else state.purchases.push(copy);
@@ -2152,18 +2162,18 @@ function byClick(e){const b=e.target.closest('[data-by]');if(!b)return;const a=b
  if(a==='add'){c.rows.push(byNewRow());byDraw();BUY.root.querySelector(`.by-row[data-i="${c.rows.length-1}"] [data-k="s"]`).focus();return}
  if(a==='del'){c.rows.splice(i,1);if(!c.rows.length)c.rows.push(byNewRow());BUY.dirty=true;return byDraw()}
  if(a==='read')return byRead(c.rows[i]);
- if(a==='ok'){const r=c.rows[i];if(!r.ok&&(!r.s||!byNum(r.a)))return window.tcToast('กรอกร้านและยอดรวมก่อนติ๊กถูกต้อง');r.ok=true;BUY.dirty=true;return byDraw()}
+ if(a==='ok'){const r=c.rows[i],lack=byNeed(r);if(!r.ok&&lack.length){BUY.check=true;byDraw();return window.tcToast('บิลที่ '+(i+1)+' ยังไม่กรอก: '+lack.map(x=>x[1]).join(', '))}r.ok=true;BUY.dirty=true;return byDraw()}
  if(a==='edit'){c.rows[i].ok=false;BUY.dirty=true;byDraw();BUY.root.querySelector(`.by-row[data-i="${i}"] [data-k="s"]`).focus();return}
  if(a==='view'){let d=document.getElementById('byDialog');if(!d){d=document.createElement('dialog');d.id='byDialog';document.getElementById('tcDemo').appendChild(d)}const u=BUY.img[c.rows[i].k],pv=BUY.prev[c.rows[i].k];d.innerHTML=(byIsPdf(u)?(pv?`<img src="${pv}" alt="หน้าแรกของบิล">`:'')+'<p><a target="_blank" rel="noopener">เปิดไฟล์ PDF ทั้งไฟล์</a></p>':`<img src="${u}" alt="รูปบิล">`)+'<button type="button">ปิด</button>';if(byIsPdf(u))fetch(u).then(x=>x.blob()).then(x=>d.querySelector('a').href=URL.createObjectURL(x));d.querySelector('button').onclick=()=>d.close();d.showModal();return}
  if(a==='save')return bySave();
  if(a==='new'){if(BUY.dirty&&!tcAsk(b,'ชุดนี้ยังไม่ได้บันทึก เริ่มชุดใหม่เลยไหม'))return;byNewSet();return byDraw()}
- if(a==='open'){if(BUY.dirty&&!tcAsk(b,'ชุดนี้ยังไม่ได้บันทึก เปิดชุดอื่นเลยไหม'))return;BUY.cur=JSON.parse(JSON.stringify(byAll().find(s=>s.id===b.dataset.v)));BUY.cur.rows.forEach(r=>r.k=r.k||uid());BUY.dirty=false;byDraw();BUY.root.scrollIntoView();return}
+ if(a==='open'){if(BUY.dirty&&!tcAsk(b,'ชุดนี้ยังไม่ได้บันทึก เปิดชุดอื่นเลยไหม'))return;BUY.check=false;BUY.cur=JSON.parse(JSON.stringify(byAll().find(s=>s.id===b.dataset.v)));BUY.cur.rows.forEach(r=>r.k=r.k||uid());BUY.dirty=false;byDraw();BUY.root.scrollIntoView();return}
  if(a==='drop'){if(!tcAsk(b,'ลบชุดบิลนี้?'))return;const state=window.__tc.state;state.purchases=state.purchases.filter(s=>s.id!==b.dataset.v);if(c.id===b.dataset.v)byNewSet();update('ลบแล้ว');return byDraw()}
  if(a==='csv')byCsv()}
 function byInput(e){const t=e.target,c=BUY.cur;
  if(t.hasAttribute('data-by-month')){BUY.month=t.value;BUY.root.querySelector('.by-hist').innerHTML=byHistory();return}
- if(t.dataset.set){c[t.dataset.set]=t.value;BUY.dirty=true;return byLive()}
- const row=t.closest('.by-row'),k=t.dataset.k;if(!row||!k)return;const r=c.rows[+row.dataset.i];r[k]=t.value;BUY.dirty=true;
+ if(t.dataset.set){t.closest('.by-f').classList.remove('lack');c[t.dataset.set]=t.value;BUY.dirty=true;return byLive()}
+ const row=t.closest('.by-row'),k=t.dataset.k;if(!row||!k)return;const r=c.rows[+row.dataset.i];r[k]=t.value;BUY.dirty=true;t.closest('.by-f')?.classList.remove('lack');
  if(k==='s'){const p=byShopList().get(t.value);if(p){for(const x of ['tax','br'])if(!r[x]&&p[x]){r[x]=p[x];row.querySelector(`[data-k="${x}"]`).value=p[x]}}}
  if(k==='t'){byDraw();BUY.root.querySelector(`.by-row[data-i="${row.dataset.i}"] [data-k="t"]`).focus();return}
  byLive()}
