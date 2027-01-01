@@ -938,6 +938,8 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .gfa-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;background:#fff;border:1px solid #d4dfed;border-radius:14px;padding:6px}.gfa-tabs button{border:0;border-radius:10px;padding:10px;background:transparent;font-weight:700;color:#475569}.gfa-tabs button.on{background:#e1edff;color:#102e58}
 .gfa-h{border-top:1px solid #edf1f8}.gfa-h summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;cursor:pointer;color:#102e58}.gfa-h summary small,.gfa-h li small,.gf-mine small{display:block;color:#53698a;font-size:12px}.gfa-h summary b{font-size:17px;white-space:nowrap}
 .gfa-h ul,.gf-mine{list-style:none;margin:0;padding:0}.gfa-h ul{background:#f5f8ff;border-radius:10px;padding:2px 12px;margin-bottom:8px}.gfa-h li,.gf-mine li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e1edff}.gfa-h li:first-child,.gf-mine li:first-child{border-top:0}.gfa-h li b,.gf-mine li b{white-space:nowrap}
+
+.gf-env.done{position:relative;overflow:hidden}.gf-env .gf-got{position:absolute;top:24px;right:-44px;width:170px;transform:rotate(38deg);background:linear-gradient(90deg,#f7dd8f,#e0b54a,#f7dd8f);color:#3a2a05;font-size:14px;font-weight:700;line-height:30px;box-shadow:0 3px 8px rgba(0,0,0,.35);pointer-events:none}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -2534,7 +2536,7 @@ function gfOpen(id){const g=(state.myGifts||[]).find(x=>x.id===id);if(!g)return;
 function tcGiftBanner(w){const g=gfMine(w).find(gfNew);if(!g)return'';const e=gfOcc()[g.occ]||gfOcc().ny;
  return `<button type="button" class="gf-banner ${escape(g.occ)}" data-gf-open="${escape(g.id)}"><i>${e.mark}</i><span><b>คุณมีซองใหม่</b><small>${escape(gfTitle(g))} · แตะเพื่อเปิด</small></span></button>`}
 function tcGiftEmp(w){const L=gfMine(w);
- return `<div class="panel"><div class="panelhead"><h2>ซองของขวัญ</h2></div><div class="panelbody gf-list">${L.map(g=>{const e=gfOcc()[g.occ]||gfOcc().ny,nw=gfNew(g);return `<button type="button" class="gf-env ${escape(g.occ)}" data-gf-open="${escape(g.id)}"><i>${e.mark}</i><b>${escape(gfTitle(g))}</b><small>${nw?'ซองใหม่ ยังไม่ได้เปิด':'เปิดแล้ว · ดูอีกครั้ง'}</small></button>`}).join('')||'<div class="empty">ยังไม่มีซอง บริษัทส่งเมื่อไรจะขึ้นที่นี่</div>'}</div></div>${gfMyHist(L.filter(g=>!gfNew(g)))}`}
+ return `<div class="panel"><div class="panelhead"><h2>ซองของขวัญ</h2></div><div class="panelbody gf-list">${L.map(g=>{const e=gfOcc()[g.occ]||gfOcc().ny,nw=gfNew(g);return `<button type="button" class="gf-env ${escape(g.occ)}${nw?'':' done'}" data-gf-open="${escape(g.id)}"><i>${e.mark}</i><b>${escape(gfTitle(g))}</b><small>${nw?'ซองใหม่ ยังไม่ได้เปิด':'แตะเพื่อดูอีกครั้ง'}</small>${nw?'':'<span class="gf-got">✓ รับแล้ว</span>'}</button>`}).join('')||'<div class="empty">ยังไม่มีซอง บริษัทส่งเมื่อไรจะขึ้นที่นี่</div>'}</div></div>${gfMyHist(L.filter(g=>!gfNew(g)))}`}
 function gfMyHist(L){if(!L.length)return'';
  return `<div class="panel"><div class="panelhead"><h2>ประวัติโบนัสของฉัน</h2><b>รวม ${gfBaht(L.reduce((s,g)=>s+Number(g.amt||0),0))} ฿</b></div><div class="panelbody"><ul class="gf-mine">${L.map(g=>`<li><span>${escape(gfTitle(g))}<small>${fmtDate(localDate(new Date(g.sentAt)))}</small></span><b>${gfBaht(g.amt)} ฿</b></li>`).join('')}</ul></div></div>`}
 
