@@ -2471,7 +2471,8 @@ function tcGiftEmp(w){const L=gfMine(w);
 var GF={root:null,cur:null,dirty:false};
 const gfSets=()=>state.gifts||[];
 const gfYear=(occ,pay)=>+pay.slice(0,4)+543+(occ==='ny'&&+pay.slice(5,7)>=11?1:0);
-const gfNewSet=()=>{const m=+today().slice(5,7);return{id:'',occ:m<=2?'cny':m<=4?'sk':'ny',pay:'',msg:'',amounts:{},sentAt:''}};
+/* ม.ค. ถ้ายังไม่ได้ส่งซองปีใหม่ของปีนี้ ให้เริ่มที่ปีใหม่ก่อน */
+const gfNewSet=()=>{const m=+today().slice(5,7),due=m===1&&!gfSets().some(s=>s.occ==='ny'&&s.sentAt&&s.pay&&gfYear('ny',s.pay)===gfYear('ny',today()));return{id:'',occ:due?'ny':m<=2?'cny':m<=4?'sk':'ny',pay:'',msg:'',amounts:{},sentAt:''}};
 const gfWorkers=c=>state.workers.filter(w=>w.employment!=='inactive'||c.amounts[w.id]);
 /* สรุปผลงาน 12 เดือนล่าสุด เก็บไว้กับซองตอนกดส่ง */
 function gfStat(wid){const end=today(),d=new Date(end+'T12:00:00');d.setFullYear(d.getFullYear()-1);const start=localDate(d);let days=0;
