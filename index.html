@@ -2402,6 +2402,7 @@ p{color:var(--sub)}.gold,.stats b{color:var(--gold)}.dots i.on{background:var(--
 .scratch{position:relative;width:260px;height:150px;border-radius:18px;overflow:hidden;margin:12px 0;box-shadow:0 0 0 4px var(--gold),0 14px 30px rgba(0,0,0,.3)}.under{position:absolute;inset:0;background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:500}.under b{font-size:44px}.scratch canvas.sc{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:none;cursor:pointer;z-index:1;transition:opacity .7s}.scratch canvas.sc.gone{opacity:0}
 .wheel{position:relative}.scene .wnum{min-height:1.35em;font-size:34px;margin:8px 0 0}.wnum.odo .d{width:34px;background:#fff;color:#3a2a05}.wnum .c{color:#fff;font-size:26px}.wheel i{position:absolute;z-index:1;left:50%;top:-10px;margin-left:-15px;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.wsvg{display:block}
 .scene h1.qh{font-family:'Mitr','Noto Sans Thai',sans-serif;font-weight:500;font-size:22px;line-height:1.5;text-wrap:balance}
+.qt{width:100%;resize:none;border-radius:16px;border:1.5px solid rgba(255,255,255,.35);background:#fff;color:#241a3a;padding:13px;font:400 16px/1.6 'Mitr','Noto Sans Thai',sans-serif}.qt:focus{outline:3px solid var(--gold)}
 .gf{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:rgba(8,10,24,.86);font-family:'Mitr','Noto Sans Thai',system-ui,sans-serif;font-weight:300;line-height:1.5}
 .x{position:absolute;z-index:6;right:12px;top:28px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.28);color:#fff;font-size:17px}
 h1,p{overflow-wrap:anywhere;max-width:100%}
@@ -2416,7 +2417,7 @@ function giftPlay(g){
  const name=escape(String(g.name||'')),amt=Math.round(Number(g.amt)||0),lines=t=>escape(String(t||'')).replace(/\n/g,'<br>');
  const list=['env','work',...(g.days||g.sites?['road']:[]),'wish','q0','q1','q2','gift','money'],N=list.length;
  /* คำถามถามตัวเอง: ไม่บันทึก ไม่ส่งให้ใคร ไม่มีผลกับยอด */
- const QS=[['คิดว่าตัวเองเต็มที่กับงานแค่ไหน',['💯 เต็มร้อย','🔥 เกือบเต็ม','🙂 กลาง ๆ','🌱 ยังไปได้อีก']],['ดูแลงานและลูกค้าได้ดีแค่ไหน',['🌟 ดีมาก','👍 ดี','👌 พอใช้','🛠️ ขอปรับอีก']],['ช่วยเหลือเพื่อนในทีมบ่อยแค่ไหน',['🤝 ช่วยตลอด','💪 บ่อย','🙂 บางครั้ง','🌱 ยังน้อย']]],ans=[];
+ const QS=[['คิดว่าตัวเองเต็มที่กับงานแค่ไหน',['💯 เต็มร้อย','🔥 เกือบเต็ม','🙂 กลาง ๆ','🌱 ยังไปได้อีก']],['คิดว่าตัวเองมีข้อเสียอะไรที่อยากปรับ',null],['ช่วยเหลือเพื่อนในทีมบ่อยแค่ไหน',['🤝 ช่วยตลอด','💪 บ่อย','🙂 บางครั้ง','🌱 ยังน้อย']]],ans=[];
  const games=['box','egg','scratch','wheel'],game=games.includes(window.__gfGame)?window.__gfGame:games[Math.floor(Math.random()*games.length)];
  const HINT={box:['เปิดกล่อง','แตะกล่องเพื่อเปิด'],egg:['หยิบให้เลย','เลือกหยิบไข่ในบ่อ 1 ฟอง'],scratch:['ขูดให้เลย','ใช้นิ้วขูดบนการ์ด'],wheel:['หมุนวงล้อ','แตะวงล้อ หมุนทีละหลักจากหลักหน่วย']};
  let rolled=false;
@@ -2483,7 +2484,7 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
   scratch:()=>`<div class="scratch"><div class="under"><b>🎉</b>ได้โบนัสแล้ว!</div><canvas class="sc" width="520" height="300" aria-label="ขูดการ์ด"></canvas></div>`,
   wheel:()=>`<button type="button" class="wheel" data-gift aria-label="หมุนวงล้อ"><i></i>${wheel()}</button><div class="wnum odo" aria-live="polite"></div>`}[game]();
   return `<h1>บริษัทมีของจะให้</h1>${body}<p>${HINT[game][1]}</p>`}
- function scene(k){if(k[0]==='q'){const i=+k[1];return `<p class="qn">ถามตัวเอง ${i+1}/3</p><h1 class="qh">${QS[i][0]}</h1><div class="opts">${QS[i][1].map((o,j)=>`<button type="button" data-ans="${j}" class="${ans[i]===j?'on':''}">${o}</button>`).join('')}</div><p class="qs">คำตอบไม่บันทึก และไม่มีผลกับโบนัส</p>`}
+ function scene(k){if(k[0]==='q'){const i=+k[1];return `<p class="qn">ถามตัวเอง ${i+1}/3</p><h1 class="qh">${QS[i][0]}</h1>${QS[i][1]?`<div class="opts">${QS[i][1].map((o,j)=>`<button type="button" data-ans="${j}" class="${ans[i]===j?'on':''}">${o}</button>`).join('')}</div>`:`<textarea class="qt" data-txt="${i}" rows="4" maxlength="300" placeholder="พิมพ์ตรงนี้" aria-label="${QS[i][0]}">${escape(ans[i]||'')}</textarea>`}<p class="qs">คำตอบไม่บันทึก และไม่มีผลกับโบนัส</p>`}
   if(k==='gift')return reveal();
   return {
   env:`<button type="button" class="envwrap" data-open aria-label="เปิดซอง"><span class="back"></span><span class="letter">ถึง ${name}<br><small>จากบริษัท</small></span><span class="front"></span><span class="flap"></span><span class="seal">${e.mark}</span></button><h1>${escape(gfTitle(g))}</h1><p>มีซองหนึ่งรอคุณอยู่<br>แตะตราเพื่อเปิด</p>`,
@@ -2515,6 +2516,8 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const cx_=Math.floor((px+i*22)/52),cy_=Math.floor((py+j*22)/50);if(cx_>=0&&cx_<10&&cy_>=0&&cy_<6)cells.add(cx_+':'+cy_)}
    if(cells.size>=33)play()};
   c.addEventListener('pointerdown',e=>{down=true;try{c.setPointerCapture(e.pointerId)}catch(_){}rub(e)});c.addEventListener('pointermove',rub);c.addEventListener('pointerup',()=>down=false);c.addEventListener('pointercancel',()=>down=false)}
+ /* ข้อพิมพ์: พิมพ์แล้วจึงกดถัดไปได้ ไม่เก็บคำตอบไว้ที่ไหน */
+ R.addEventListener('input',x=>{const t=x.target;if(!t.dataset.txt)return;ans[+t.dataset.txt]=t.value.trim()?t.value:undefined;const n=$('.nav .next');if(n)n.disabled=ans[+t.dataset.txt]===undefined});
  R.addEventListener('click',x=>{const b=x.target.closest('button');if(!b)return;const d=b.dataset;
   if('x'in d)return close();
   if('open'in d){if(busy)return;busy=true;$('.envwrap').classList.add('open');burst(.5,.4,60,3);return void setTimeout(()=>{if(!host.isConnected)return;step=1;draw()},still?0:1600)}
