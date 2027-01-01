@@ -2399,9 +2399,9 @@ p{color:var(--sub)}.gold,.stats b{color:var(--gold)}.dots i.on{background:var(--
 .pond:after{content:"";position:absolute;inset:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);animation:ripple 2.6s ease-out infinite;pointer-events:none}@keyframes ripple{from{transform:scale(.5);opacity:.9}to{transform:scale(1.05);opacity:0}}
 .pe{position:absolute;width:44px;height:56px;border:0;background:none;padding:0;animation:floaty 2.4s ease-in-out infinite;transition:left .8s,top .8s,transform .8s,opacity .5s}@keyframes floaty{0%,100%{transform:translateY(0) rotate(-7deg)}50%{transform:translateY(-7px) rotate(7deg)}}
 .pe span{display:block;width:100%;height:100%;border-radius:50% 50% 48% 48%/60% 60% 42% 42%;box-shadow:0 7px 10px rgba(0,40,70,.4),inset -5px -6px 10px rgba(0,0,0,.12)}
-.pe.got{animation:none;pointer-events:none;z-index:2}.pe.got span{animation:crack .6s ease-out forwards}@keyframes crack{30%{transform:rotate(-14deg)}60%{transform:rotate(14deg)}100%{transform:scale(1.3);opacity:0}}
-.pe.got:after{content:attr(data-d);position:absolute;left:0;right:0;top:6px;height:44px;border-radius:50%;background:var(--gold);color:#3a2a05;display:grid;place-items:center;font:600 28px 'Mitr',sans-serif;box-shadow:0 4px 10px rgba(0,0,0,.35);animation:rise .4s .45s both}
-.wnum .d.wait{opacity:.45}
+.pe.got{opacity:0;pointer-events:none;transform:translateY(40px) scale(.4)}.pond.full{opacity:.4;pointer-events:none}.pond{transition:opacity .5s}
+.wnum .ne{display:inline-grid;place-items:center;width:34px;height:1.25em;animation:rise .35s both}.wnum .ne i{display:block;width:32px;height:42px;border-radius:50% 50% 48% 48%/60% 60% 42% 42%;box-shadow:inset -4px -5px 8px rgba(0,0,0,.14),0 4px 8px rgba(0,0,0,.3)}
+.wnum .ne.shake i{animation:wob .25s linear infinite}@keyframes wob{25%{transform:rotate(-16deg)}75%{transform:rotate(16deg)}}
 .scratch{position:relative;width:260px;height:150px;border-radius:18px;overflow:hidden;margin:12px 0;box-shadow:0 0 0 4px var(--gold),0 14px 30px rgba(0,0,0,.3)}.under{position:absolute;inset:0;background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:500}.under b{font-size:46px;line-height:1.25;font-weight:600}.under small{font-size:15px}.scratch canvas.sc{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:none;cursor:pointer;z-index:1;transition:opacity .7s}.scratch canvas.sc.gone{opacity:0}
 .wheel{position:relative}.scene .wnum{min-height:1.35em;font-size:34px;margin:8px 0 0}.wnum.odo .d{width:34px;background:#fff;color:#3a2a05}.wnum .c{color:#fff;font-size:26px}.wheel i{position:absolute;z-index:1;left:50%;top:-10px;margin-left:-15px;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.wsvg{display:block}
 .scene h1.qh{font-family:'Mitr','Noto Sans Thai',sans-serif;font-weight:500;font-size:22px;line-height:1.5;text-wrap:balance}
@@ -2422,7 +2422,7 @@ function giftPlay(g){
  /* คำถามถามตัวเอง: ไม่บันทึก ไม่ส่งให้ใคร ไม่มีผลกับยอด */
  const QS=[['คิดว่าตัวเองเต็มที่กับงานแค่ไหน',['💯 เต็มร้อย','🔥 เกือบเต็ม','🙂 กลาง ๆ','🌱 ยังไปได้อีก']],['คิดว่าตัวเองมีข้อเสียอะไรที่อยากปรับ',null],['ช่วยเหลือเพื่อนในทีมบ่อยแค่ไหน',['🤝 ช่วยตลอด','💪 บ่อย','🙂 บางครั้ง','🌱 ยังน้อย']]],ans=[];
  const games=['box','egg','scratch','wheel'],game=games.includes(g.game||window.__gfGame)?g.game||window.__gfGame:games[Math.floor(Math.random()*games.length)];
- const HINT={box:['เปิดกล่อง','แตะกล่องเพื่อเปิด'],egg:['หยิบให้เลย','หยิบไข่ทีละฟอง ฟองละ 1 หลัก เริ่มจากหลักหน่วย'],scratch:['ขูดให้เลย','ใช้นิ้วขูดบนการ์ด'],wheel:['หมุนวงล้อ','แตะวงล้อ หมุนทีละหลักจากหลักหน่วย']};
+ const HINT={box:['เปิดกล่อง','แตะกล่องเพื่อเปิด'],egg:['หยิบให้เลย','หยิบไข่ให้ครบ แล้วจะเปิดทีละฟอง'],scratch:['ขูดให้เลย','ใช้นิ้วขูดบนการ์ด'],wheel:['หมุนวงล้อ','แตะวงล้อ หมุนทีละหลักจากหลักหน่วย']};
  let rolled=false;
  let step=0,busy=false;
 const G='var(--gold)',W='#fff';
@@ -2483,10 +2483,10 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
     if(i<digits.length)setTimeout(next,still?0:450);else{rolled=true;reveal_(1500)}},still?0:1950)};
   next()}
  function reveal(){const body={box:()=>`<button type="button" class="gift" data-gift aria-label="เปิดกล่องของขวัญ">${ART.gift}</button>`,
-  egg:()=>{const n=Math.max(5,String(amt).length);return pond()+`<div class="wnum odo" aria-live="polite">${Array.from({length:n},(_,i)=>{const p=n-1-i;return '<span class="d wait"><s>?</s></span>'+(p&&p%3===0?'<span class="c">,</span>':'')}).join('')}</div>`},
+  egg:()=>pond()+`<div class="wnum odo" aria-live="polite"></div>`,
   scratch:()=>`<div class="scratch"><div class="under"><small>🎉 โบนัสของคุณ</small><b>${gfBaht(amt)}</b><small>บาท</small></div><canvas class="sc" width="520" height="300" aria-label="ขูดการ์ด"></canvas></div>`,
   wheel:()=>`<button type="button" class="wheel" data-gift aria-label="หมุนวงล้อ"><i></i>${wheel()}</button><div class="wnum odo" aria-live="polite"></div>`}[game]();
-  return `<h1>บริษัทมีของจะให้</h1>${body}<p>${HINT[game][1]}</p>`}
+  return `<h1>บริษัทมีของจะให้</h1>${body}<p class="hint">${HINT[game][1]}</p>`}
  function scene(k){if(k[0]==='q'){const i=+k[1];return `<p class="qn">ถามตัวเอง ${i+1}/3</p><h1 class="qh">${QS[i][0]}</h1>${QS[i][1]?`<div class="opts">${QS[i][1].map((o,j)=>`<button type="button" data-ans="${j}" class="${ans[i]===j?'on':''}">${o}</button>`).join('')}</div>`:`<textarea class="qt" data-txt="${i}" rows="4" maxlength="300" placeholder="พิมพ์ตรงนี้" aria-label="${QS[i][0]}">${escape(ans[i]||'')}</textarea>`}<p class="qs">คำตอบไม่บันทึก และไม่มีผลกับโบนัส</p>`}
   if(k==='gift')return reveal();
   return {
@@ -2510,10 +2510,16 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
  function play(b){if(busy)return;
   if(game==='box'){busy=true;$('.gift').classList.add('open');burst(.5,.5,90,5);return reveal_(900)}
   if(game==='egg'){const all=[...R.querySelectorAll('.pe')],free=all.filter(x=>!x.classList.contains('got')),el=b?.classList.contains('pe')?b:free[Math.floor(Math.random()*free.length)];if(!el||el.classList.contains('got'))return;
-   /* หยิบ 5 ฟอง: ฟองละหลัก จากหลักหน่วย หลักที่ยอดไปไม่ถึงออกเป็น 0 */
-   const slots=[...R.querySelectorAll('.wnum .d')],k=all.length-free.length;if(k>=slots.length)return;busy=true;const d=String(amt).padStart(slots.length,'0').split('').reverse()[k],at=step;el.dataset.d=d;el.classList.add('got');burst(.5,.45,18,2);
-   return void setTimeout(()=>{if(!host.isConnected||step!==at||!el.isConnected)return;const s=slots[slots.length-1-k];s.classList.remove('wait');s.innerHTML=`<s>${d}</s>`;
-    if(k+1<slots.length)busy=false;else{rolled=true;burst(.5,.5,110,5);reveal_(2400)}},still?0:650)}
+   /* หยิบครบก่อน (ยังไม่เห็นเลข) แล้วเปิดทีละฟอง: ฟองแรก = หลักหน่วย หลักที่ยอดไปไม่ถึงออกเป็น 0 */
+   const n=Math.max(5,String(amt).length),box=$('.wnum'),k=all.length-free.length;if(k>=n)return;el.classList.add('got');
+   box.insertAdjacentHTML('afterbegin',`<span class="ne"><i style="background:${el.firstElementChild.style.background.replace(/"/g,"'")}"></i></span>`);
+   const p=$('.hint');if(p)p.textContent=k+1<n?`หยิบแล้ว ${k+1}/${n} ฟอง`:'ครบแล้ว มาเปิดกัน';
+   if(k+1<n)return;busy=true;$('.pond').classList.add('full');const nb=$('.nav .next');if(nb)nb.disabled=true;
+   const eggs=[...box.querySelectorAll('.ne')].reverse(),digits=String(amt).padStart(n,'0').split('').reverse(),at=step,live=()=>host.isConnected&&step===at&&box.isConnected;
+   const open=m=>{if(!live())return;const e=eggs[m];e.classList.add('shake');setTimeout(()=>{if(!live())return;e.outerHTML=`<span class="d"><s>${digits[m]}</s></span>`;
+     if(m&&m%3===0){const ds=box.querySelectorAll('.d');ds[ds.length-1-m].insertAdjacentHTML('afterend','<span class="c">,</span>')}
+     burst(.5,.6,16,2);if(m+1<n)setTimeout(()=>open(m+1),still?0:500);else{rolled=true;burst(.5,.5,110,5);reveal_(2400)}},still?0:m+1===n?1500:750)};
+   return void setTimeout(()=>open(0),still?0:900)}
   if(game==='wheel'){busy=true;return spin()}
   if(game==='scratch'){busy=true;$('.sc').classList.add('gone');burst(.5,.5,90,5);rolled=true;return reveal_(2600)}}
  /* การ์ดขูด: ขูดได้เกินครึ่งค่อนแล้วไปเฉลย */
