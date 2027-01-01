@@ -935,6 +935,9 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .gf-banner{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:18px;padding:14px 16px;color:#fff;text-align:left;margin-bottom:12px}.gf-banner b{display:block;font-size:17px}.gf-banner small{display:block;opacity:.9}
 @media(max-width:600px){.gfa-grid{grid-template-columns:1fr}.gfa-row{grid-template-columns:1fr 120px}.gfa-acts button{flex:1}}
 .gfa-occ .sp i,.gf-env.sp,.gf-banner.sp{background:linear-gradient(140deg,#1fb593,#06453a)}
+.gfa-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;background:#fff;border:1px solid #d4dfed;border-radius:14px;padding:6px}.gfa-tabs button{border:0;border-radius:10px;padding:10px;background:transparent;font-weight:700;color:#475569}.gfa-tabs button.on{background:#e1edff;color:#102e58}
+.gfa-h{border-top:1px solid #edf1f8}.gfa-h summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;cursor:pointer;color:#102e58}.gfa-h summary small,.gfa-h li small,.gf-mine small{display:block;color:#53698a;font-size:12px}.gfa-h summary b{font-size:17px;white-space:nowrap}
+.gfa-h ul,.gf-mine{list-style:none;margin:0;padding:0}.gfa-h ul{background:#f5f8ff;border-radius:10px;padding:2px 12px;margin-bottom:8px}.gfa-h li,.gf-mine li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e1edff}.gfa-h li:first-child,.gf-mine li:first-child{border-top:0}.gfa-h li b,.gf-mine li b{white-space:nowrap}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -2476,10 +2479,12 @@ function gfOpen(id){const g=(state.myGifts||[]).find(x=>x.id===id);if(!g)return;
 function tcGiftBanner(w){const g=gfMine(w).find(gfNew);if(!g)return'';const e=gfOcc()[g.occ]||gfOcc().ny;
  return `<button type="button" class="gf-banner ${escape(g.occ)}" data-gf-open="${escape(g.id)}"><i>${e.mark}</i><span><b>คุณมีซองใหม่</b><small>${escape(gfTitle(g))} · แตะเพื่อเปิด</small></span></button>`}
 function tcGiftEmp(w){const L=gfMine(w);
- return `<div class="panel"><div class="panelhead"><h2>ซองของขวัญ</h2></div><div class="panelbody gf-list">${L.map(g=>{const e=gfOcc()[g.occ]||gfOcc().ny,nw=gfNew(g);return `<button type="button" class="gf-env ${escape(g.occ)}" data-gf-open="${escape(g.id)}"><i>${e.mark}</i><b>${escape(gfTitle(g))}</b><small>${nw?'ซองใหม่ ยังไม่ได้เปิด':'เปิดแล้ว · ดูอีกครั้ง'}</small></button>`}).join('')||'<div class="empty">ยังไม่มีซอง บริษัทส่งเมื่อไรจะขึ้นที่นี่</div>'}</div></div>`}
+ return `<div class="panel"><div class="panelhead"><h2>ซองของขวัญ</h2></div><div class="panelbody gf-list">${L.map(g=>{const e=gfOcc()[g.occ]||gfOcc().ny,nw=gfNew(g);return `<button type="button" class="gf-env ${escape(g.occ)}" data-gf-open="${escape(g.id)}"><i>${e.mark}</i><b>${escape(gfTitle(g))}</b><small>${nw?'ซองใหม่ ยังไม่ได้เปิด':'เปิดแล้ว · ดูอีกครั้ง'}</small></button>`}).join('')||'<div class="empty">ยังไม่มีซอง บริษัทส่งเมื่อไรจะขึ้นที่นี่</div>'}</div></div>${gfMyHist(L.filter(g=>!gfNew(g)))}`}
+function gfMyHist(L){if(!L.length)return'';
+ return `<div class="panel"><div class="panelhead"><h2>ประวัติโบนัสของฉัน</h2><b>รวม ${gfBaht(L.reduce((s,g)=>s+Number(g.amt||0),0))} ฿</b></div><div class="panelbody"><ul class="gf-mine">${L.map(g=>`<li><span>${escape(gfTitle(g))}<small>${fmtDate(localDate(new Date(g.sentAt)))}</small></span><b>${gfBaht(g.amt)} ฿</b></li>`).join('')}</ul></div></div>`}
 
 /* ---------- แอดมิน ---------- */
-var GF={root:null,cur:null,dirty:false};
+var GF={view:'send',year:'',root:null,cur:null,dirty:false};
 const gfSets=()=>state.gifts||[];
 const gfYear=(occ,pay)=>+pay.slice(0,4)+543+(occ==='ny'&&+pay.slice(5,7)>=11?1:0);
 /* ม.ค. ถ้ายังไม่ได้ส่งซองปีใหม่ของปีนี้ ให้เริ่มที่ปีใหม่ก่อน */
@@ -2491,11 +2496,26 @@ function gfStat(wid){const end=today(),d=new Date(end+'T12:00:00');d.setFullYear
  const sites=new Set(state.jobs.filter(j=>j.status!=='cancelled'&&(j.people||[]).includes(wid)&&j.start>start&&j.start<=end).map(j=>j.site));
  return{days:Math.round(days*10)/10,sites:sites.size}}
 function gfTotal(c){return Object.values(c.amounts).reduce((s,v)=>s+(Number(v)||0),0)}
+/* ประวัติ: นับเฉพาะซองที่ส่งแล้ว ปีอิงวันที่ส่ง */
+const gfDate=iso=>fmtDate(localDate(new Date(iso)));
+function gfTabs(){return `<div class="gfa-tabs">${[['send','ส่งซอง'],['hist','ประวัติโบนัส']].map(([k,t])=>`<button type="button" data-gfa="view" data-v="${k}" class="${GF.view===k?'on':''}">${t}</button>`).join('')}</div>`}
+function gfHistHtml(){const sent=gfSets().filter(s=>s.sentAt).sort((a,b)=>String(b.sentAt).localeCompare(a.sentAt));
+ const yr=s=>String(+localDate(new Date(s.sentAt)).slice(0,4)+543),years=[...new Set(sent.map(yr))].sort().reverse();
+ if(!years.includes(GF.year))GF.year='';
+ const L=sent.filter(s=>!GF.year||yr(s)===GF.year),name=id=>{const w=worker(id);return w?w.nickname||w.name:'(ลบชื่อแล้ว)'},title=s=>escape(gfTitle({...s,year:gfYear(s.occ,s.pay||today())}));
+ const rows=s=>Object.entries(s.amounts).filter(([,v])=>Number(v)>0),P=new Map();
+ for(const s of L)for(const [id,v] of rows(s)){const p=P.get(id)||{id,sum:0,list:[]};p.sum+=Number(v);p.list.push({s,v:Number(v)});P.set(id,p)}
+ const total=L.reduce((a,s)=>a+gfTotal(s),0),line=(l,v)=>`<li><span>${l}</span><b>${gfBaht(v)} ฿</b></li>`;
+ if(!sent.length)return '<div class="gfa-card"><div class="empty">ยังไม่เคยส่งซองโบนัส</div></div>';
+ return `<div class="gfa-card"><div class="gfa-all"><h3>${GF.year?'ปี '+GF.year:'ทั้งหมด'}</h3><label>ปีที่ให้<select data-gf-year><option value="">ทุกปี</option>${years.map(y=>`<option${y===GF.year?' selected':''}>${y}</option>`).join('')}</select></label></div><p class="gfa-sum">ให้โบนัสรวม <b>${gfBaht(total)}</b> บาท · ${L.length} ครั้ง · ${P.size} คน</p></div>
+ <div class="gfa-card"><h3>รายคน</h3>${[...P.values()].sort((a,b)=>b.sum-a.sum).map(p=>`<details class="gfa-h"><summary><span>${escape(name(p.id))}<small>${p.list.length} ครั้ง</small></span><b>${gfBaht(p.sum)} ฿</b></summary><ul>${p.list.map(x=>line(`${title(x.s)}<small>${gfDate(x.s.sentAt)}</small>`,x.v)).join('')}</ul></details>`).join('')}</div>
+ <div class="gfa-card"><h3>รายซอง</h3>${L.map(s=>`<details class="gfa-h"><summary><span>${title(s)}<small>ส่ง ${gfDate(s.sentAt)} · ${rows(s).length} คน</small></span><b>${gfBaht(gfTotal(s))} ฿</b></summary><ul>${rows(s).map(([id,v])=>line(escape(name(id)),v)).join('')}</ul></details>`).join('')}</div>`}
 function gfDraw(){const c=GF.cur,e=gfOcc()[c.occ],W=gfWorkers(c),n=W.filter(w=>Number(c.amounts[w.id])>0).length;
  const hist=gfSets().slice().sort((a,b)=>String(b.pay).localeCompare(String(a.pay)));
- GF.root.innerHTML=`<div class="gfa-hero"><div><h2>ซองโบนัส</h2><p>พนักงานเห็นเฉพาะซองของตัวเอง หลังกดส่งแล้วเท่านั้น</p></div><button type="button" data-gfa="new">+ ซองชุดใหม่</button></div>
+ if(GF.view==='hist'){GF.root.innerHTML=gfTabs()+gfHistHtml();return}
+ GF.root.innerHTML=gfTabs()+`<div class="gfa-hero"><div><h2>ซองโบนัส</h2><p>พนักงานเห็นเฉพาะซองของตัวเอง หลังกดส่งแล้วเท่านั้น</p></div><button type="button" data-gfa="new">+ ซองชุดใหม่</button></div>
  <div class="gfa-card"><div class="gfa-occ">${Object.entries(gfOcc()).map(([k,v])=>`<button type="button" data-gfa="occ" data-v="${k}" class="${k} ${k===c.occ?'on':''}"><i>${v.mark}</i>${v.tab}</button>`).join('')}</div>
-  <div class="gfa-grid">${c.occ==='sp'?`<label>ชื่อซอง<input data-gf="title" maxlength="60" value="${escape(c.title||'')}" placeholder="ของขวัญพิเศษ"></label>`:''}<label>ข้อความถึงพนักงาน<input data-gf="msg" maxlength="160" value="${escape(c.msg)}" placeholder="${escape(e.msg)}"></label></div></div>
+  <div class="gfa-grid">${c.occ==='sp'?`<label>ชื่อซอง<input data-gf="title" maxlength="60" value="${escape(c.title||'')}" placeholder="ของขวัญพิเศษ"></label>`:''}<label>ข้อความถึงพนักงาน<input data-gf="msg" maxlength="160" value="${escape(c.msg||'')}" placeholder="${escape(e.msg)}"></label></div></div>
  <div class="gfa-card"><div class="gfa-all"><h3>ยอดโบนัสรายคน (บาท)</h3><label>ใส่เท่ากันทุกคน<input type="number" min="0" step="1" inputmode="numeric" data-gf-all></label></div>
   <div class="gfa-rows">${W.map(w=>`<label class="gfa-row"><span>${escape(w.nickname||w.name)}</span><input type="number" min="0" step="1" inputmode="numeric" data-gf-w="${escape(w.id)}" value="${escape(String(c.amounts[w.id]??''))}" placeholder="ไม่ส่ง"></label>`).join('')||'<div class="empty">ยังไม่มีรายชื่อช่าง</div>'}</div>
   <p class="gfa-sum">รวม <b>${gfBaht(gfTotal(c))}</b> บาท · <span>${n}</span> คน</p></div>
@@ -2511,16 +2531,18 @@ function gfStore(send){const c=GF.cur,W=gfWorkers(c),paid=W.filter(w=>Number(c.a
  if(send)for(const w of paid)pushNotice(w.id,told.includes(w.id)?'ซองของขวัญมีการปรับปรุง':'คุณมีซองของขวัญ','เปิดดูได้ที่แท็บ ซองของขวัญ');
  GF.dirty=false;update(send?'ส่งซองแล้ว '+paid.length+' คน':'บันทึกร่างแล้ว');gfDraw()}
 function gfClick(ev){const b=ev.target.closest('[data-gfa]');if(!b)return;const a=b.dataset.gfa,c=GF.cur;
+ if(a==='view'){GF.view=b.dataset.v;return gfDraw()}
  if(a==='occ'){c.occ=b.dataset.v;GF.dirty=true;return gfDraw()}
  if(a==='new'){if(GF.dirty&&!tcAsk(b,'ยังไม่ได้บันทึก เริ่มใหม่เลยไหม'))return;GF.cur=gfNewSet();GF.dirty=false;return gfDraw()}
  if(a==='open'){if(GF.dirty&&!tcAsk(b,'ยังไม่ได้บันทึก เปิดชุดอื่นเลยไหม'))return;GF.cur=JSON.parse(JSON.stringify(gfSets().find(s=>s.id===b.dataset.v)));GF.dirty=false;return gfDraw()}
- if(a==='drop'){if(!tcAsk(b,'ลบซองชุดนี้?'))return;state.gifts=gfSets().filter(s=>s.id!==b.dataset.v);if(c.id===b.dataset.v){GF.cur=gfNewSet();GF.dirty=false}update('ลบแล้ว');return gfDraw()}
+ if(a==='drop'){if(!tcAsk(b,'ลบซองและประวัติชุดนี้?'))return;state.gifts=gfSets().filter(s=>s.id!==b.dataset.v);if(c.id===b.dataset.v){GF.cur=gfNewSet();GF.dirty=false}update('ลบแล้ว');return gfDraw()}
  if(a==='preview'){const w=gfWorkers(c).find(x=>Number(c.amounts[x.id])>0)||gfWorkers(c)[0];if(!w)return;const pay=c.pay||today();
   return giftPlay({occ:c.occ,title:c.title,year:gfYear(c.occ,pay),pay:c.pay,msg:c.msg,amt:c.amounts[w.id]||1000,name:w.nickname||w.name,...gfStat(w.id)})}
  if(a==='save')return gfStore(false);
  if(a==='send'){const n=gfWorkers(c).filter(w=>Number(c.amounts[w.id])>0).length;if(n&&!tcAsk(b,'ส่งซองให้ '+n+' คน?'))return;return gfStore(true)}
  if(a==='unsend'){if(!tcAsk(b,'ดึงซองกลับ?'))return;c.sentAt='';return gfStore(false)}}
 function gfInput(ev){const t=ev.target,c=GF.cur;
+ if(t.hasAttribute('data-gf-year')){GF.year=t.value;return gfDraw()}
  if(t.dataset.gf)c[t.dataset.gf]=t.value;
  else if(t.dataset.gfW){if(t.value==='')delete c.amounts[t.dataset.gfW];else c.amounts[t.dataset.gfW]=Math.max(0,Math.round(Number(t.value)||0))}
  else if(t.hasAttribute('data-gf-all')){const v=t.value===''?'':Math.max(0,Math.round(Number(t.value)||0));for(const i of GF.root.querySelectorAll('[data-gf-w]')){i.value=v;if(v==='')delete c.amounts[i.dataset.gfW];else c.amounts[i.dataset.gfW]=v}}
@@ -2984,7 +3006,7 @@ function desired(){
   for(const c of ['workers','advances','jobs','leaves','notices','debts','stays','purchases'])for(const o of (st[c]||[])){if(c==='stays'&&role==='employee')break;if(!o||!o.id)continue;if(!o._o)o._o=n++;m.set(c+'/'+o.id,o)}
   for(const [d,rows] of Object.entries(st.work))for(const [w,r] of Object.entries(rows||{}))m.set('work/'+d+'__'+w,{date:d,worker:w,units:r.units,rate:r.rate});
   if(st.settings)m.set('settings/main',st.settings);
-  if(role==='owner'||role==='office')for(const o of (st.gifts||[])){if(!o._o)o._o=n++;m.set('gifts/'+o.id,o);if(o.sentAt)for(const [w,amt] of Object.entries(o.amounts||{}))if(Number(amt)>0)m.set('gifts/'+o.id+'~'+w,{id:o.id+'~'+w,sid:o.id,worker:w,occ:o.occ,title:o.title||'',year:gfYear(o.occ,o.pay),pay:o.pay,msg:o.msg,amt:Number(amt),days:o.stats?.[w]?.days||0,sites:o.stats?.[w]?.sites||0,sentAt:o.sentAt})}
+  if(role==='owner'||role==='office')for(const o of (st.gifts||[])){if(!o._o)o._o=n++;m.set('gifts/'+o.id,o);if(o.sentAt)for(const [w,amt] of Object.entries(o.amounts||{}))if(Number(amt)>0)m.set('gifts/'+o.id+'~'+w,{id:o.id+'~'+w,sid:o.id,worker:w,occ:o.occ,title:o.title||'',year:+String(o.pay).slice(0,4)+543+(o.occ==='ny'&&+String(o.pay).slice(5,7)>=11?1:0),pay:o.pay,msg:o.msg,amt:Number(amt),days:o.stats?.[w]?.days||0,sites:o.stats?.[w]?.sites||0,sentAt:o.sentAt})}
   if(role==='owner'||role==='office')for(const o of (st.events||[])){if(!o._o)o._o=n++;m.set('events/'+o.id,o);for(const w of (o.people||[]))if(w!=='office')m.set('events/'+o.id+'~'+w,{id:o.id+'~'+w,eid:o.id,worker:w,title:o.title,date:o.date,repeat:o.repeat,note:o.note})}
   if(role==='owner'||role==='office')m.set('roster/main',{names:Object.fromEntries(st.workers.map(w=>[w.id,w.name]))});
   if((role==='owner'||role==='office')&&window.__tcRankDoc){const ms=new Set(Object.keys(st.work).map(d=>d.slice(0,7)));for(const mo of ms)m.set('roster/rank-'+mo,window.__tcRankDoc(mo))}
