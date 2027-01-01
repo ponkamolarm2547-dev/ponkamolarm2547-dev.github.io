@@ -788,6 +788,7 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .hm-grid{grid-template-columns:minmax(0,1fr) minmax(260px,320px);align-items:stretch}.hm-team,.hm-docsec{grid-column:auto;min-width:0}.hm-docrow{grid-template-columns:1fr}.hm-p{flex:1 1 70px}
 @media(max-width:900px){.hm-grid{grid-template-columns:minmax(0,1fr)}.hm-docrow{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
 @media(max-width:600px){.hm-p{flex-basis:100%}}
+.hm-kpi small{display:block;font-size:12px;line-height:1.4;color:#cfe0ff}
 .cal-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}#addOnDay[hidden]{display:none}.gc-it.gk-imp i{background:#102e58}.gc-it.gk-imp{background:#e1edff}
 .ev-row{display:flex;gap:12px;align-items:flex-start;border:1px solid #d4dfed;border-radius:12px;padding:12px;background:#fff}
 .ev-date{flex:none;width:48px;text-align:center;background:#eef4ff;border-radius:10px;padding:6px 0;color:#102e58}.ev-date b{display:block;font-size:20px}
@@ -1776,7 +1777,7 @@ document.addEventListener('click',e=>{
  const state=window.__tc.state;state.stays=state.stays||[];const old=state.stays.find(x=>x.kind==='own'&&x.key===key);
  if(old)old.owner=b.dataset.ownset;else state.stays.push({id:uid(),kind:'own',key,owner:b.dataset.ownset});
  d.close();update('บันทึกเจ้าของสาขาแล้ว');const box=MP.root.querySelector('.mp-named');if(box)delete box.dataset.prov;mpDraw()});
-/* หน้าภาพรวม: วันนี้ / ค่าแรงรอบนี้ / เอกสารค้าง */
+/* หน้าภาพรวม: เงินรอรับ / VAT / กำหนดยื่น / ทีมวันนี้ / เอกสารค้าง */
 function tcHomeHtml(){
  const t=today(),W=state.workers.filter(w=>w.employment!=='inactive'),name=w=>escape(w.nickname||w.name);
  const off=w=>(state.leaves||[]).some(l=>l.worker===w.id&&l.status==='approved'&&l.start<=t&&l.end>=t);
@@ -1801,10 +1802,15 @@ function tcHomeHtml(){
  const head=(icon,title,sub,c)=>`<header class="hm-h"><i class="${c}">${svg(IC[icon])}</i><div><h2>${title}</h2><small>${sub}</small></div></header>`;
  const doc=(l,L,pg,c)=>`<button type="button" class="hm-doc${L.length?'':' zero'}" data-hm="${pg}" style="--c:${c}"><b>${L.length}</b><span>${l}<small>${baht(total(L))} ฿</small></span><i>›</i></button>`;
  const vat=(ym,when)=>`<div class="hm-vat"><span>VAT 7% · ${mName(ym)}<small>${when}</small></span><b>${baht(vatOf(ym))} ฿</b></div>`;
- const kpi=(l,v,pg)=>`<button type="button" class="hm-kpi" data-hm="${pg}"><span>${l}</span><b>${v}</b></button>`;
+ const kpi=(l,v,sub,pg)=>`<button type="button" class="hm-kpi" data-hm="${pg}"><span>${l}</span><b>${v}</b><small>${sub}</small></button>`;
+ /* VAT ที่ต้องกันไว้ = ภาษีขาย − ภาษีซื้อ ของเดือนที่ยังต้องยื่น */
+ const filed=txFiled(),vym=early&&!filed[prev+'|pp30']?prev:cur,D=txData(vym),vnet=r2(D.sVat-D.bVat);
+ /* แบบที่ต้องยื่นถัดไป (ยังไม่ทำเครื่องหมายยื่นแล้ว และมีรายการ) */
+ const todo=[prev,cur].flatMap(ym=>txForms(ym,txData(ym)).filter(f=>!filed[ym+'|'+f.id]&&!(f.amt===0&&!f.rows.length)).map(f=>({n:f.n,d:(!f.paperOnly&&txOnline(ym,f.day))||txDue(ym,f.day),p:!f.paperOnly&&txOnline(ym,f.day)?txDue(ym,f.day):''}))).sort((a,b)=>a.d.localeCompare(b.d));
+ const nx=todo[0],left=nx?Math.round((new Date(nx.d)-new Date(t))/864e5):0;
  return `${window.tcEvBox?tcEvBox():''}<div class="hm-hero">
   <div class="hm-title"><small>${new Date(t+'T12:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</small><h2>ภาพรวมวันนี้</h2></div>
-  <div class="hm-kpis">${kpi('ลงงานวันนี้',`${came.length}<em>/${crew} คน</em>`,'daily')}${kpi('ค่าแรงรอบนี้',`${baht(gross)}<em>฿</em>`,'summary')}${kpi('รอรับเงิน',`${baht(total(wait))}<em>฿</em>`,'ac_inc')}</div></div>
+  <div class="hm-kpis">${kpi('รอรับเงินจากลูกค้า',`${baht(total(wait))}<em>฿</em>`,wait.length?`${wait.length} ใบ รอชำระ`:'ไม่มีใบค้างรับ','ac_inc')}${kpi('VAT ที่ต้องกันไว้',`${baht(Math.max(0,vnet))}<em>฿</em>`,`ภาษีขาย − ภาษีซื้อ · ${mName(vym)}`,'ac_tax')}${nx?kpi('ยื่นภาษีถัดไป',`${+nx.d.slice(8)} ${TH_M[+nx.d.slice(5,7)-1]}`,`${left<0?'เลยกำหนด':left?'อีก '+left+' วัน':'วันนี้'} · ${todo.filter(x=>x.d===nx.d).map(x=>x.n).join(', ')}${nx.p?` · ออนไลน์ (กระดาษ ${+nx.p.slice(8)} ${TH_M[+nx.p.slice(5,7)-1]})`:''}`,'ac_tax'):kpi('ยื่นภาษีถัดไป','ครบแล้ว','ไม่มีแบบค้างยื่น','ac_tax')}</div></div>
  <div class="hm-grid">
   <section class="hm-card hm-team">${head('day','ทีมวันนี้',`ลงงาน ${came.length} · ยังไม่ติ๊ก ${W.filter(w=>!rec(w)&&!off(w)).length} · หยุด/ลา ${W.filter(w=>!came.includes(w)&&(rec(w)||off(w))).length}`,'g')}
    <div class="hm-rows">${W.map(row).join('')||'<p class="hm-none">ยังไม่มีรายชื่อช่าง</p>'}</div>
