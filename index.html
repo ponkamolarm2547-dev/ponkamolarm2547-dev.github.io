@@ -2445,8 +2445,8 @@ function burst(x,y,n,up){if(still)return;cv.width=cv.clientWidth;cv.height=cv.cl
 function tick(){cx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>p.l-->0);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.14;p.vx*=.985;p.t+=.2;cx.globalAlpha=Math.min(1,p.l/30);cx.fillStyle=p.c;cx.beginPath();if(p.coin){cx.ellipse(p.x,p.y,Math.abs(Math.cos(p.t))*p.r*1.6+1,p.r*1.6,0,0,7);cx.fillStyle='#f1d592'}else cx.rect(p.x,p.y,p.r,p.r*Math.abs(Math.sin(p.t))+1);cx.fill()}raf=P.length?requestAnimationFrame(tick):0}
 const count=(el,to,ms)=>{if(still){el.textContent=baht(to);return}const t0=performance.now(),run=t=>{const p=Math.max(0,Math.min(1,(t-t0)/ms));el.textContent=baht(Math.round(to*(1-Math.pow(1-p,3))));if(p<1&&el.isConnected)requestAnimationFrame(run)};requestAnimationFrame(run)};
 /* เลขหมุนทีละหลัก เริ่มจากหลักหน่วย */
-function odo(box,n){const len=Math.max(5,String(n).length),digits=String(n).padStart(len,'0').split('').reverse();box.innerHTML='';
- const done=()=>{if(!box.isConnected)return;burst(.5,.45,130,4);setTimeout(()=>box.isConnected&&burst(.2,.3,50,2),500);setTimeout(()=>box.isConnected&&burst(.8,.3,50,2),900)};
+function odo(box,n,after){const len=Math.max(5,String(n).length),digits=String(n).padStart(len,'0').split('').reverse();box.innerHTML='';
+ const done=()=>{if(!box.isConnected)return;after?.();burst(.5,.45,130,4);setTimeout(()=>box.isConnected&&burst(.2,.3,50,2),500);setTimeout(()=>box.isConnected&&burst(.8,.3,50,2),900)};
  /* 5 กล่องเสมอ (ไม่บอกใบ้ว่าได้กี่หลัก) หมุนพร้อมกัน แล้วหยุดทีละหลักจากหลักหน่วย */
  const boxes=digits.map((v,i)=>{if(i&&i%3===0)box.insertAdjacentHTML('afterbegin','<span class="c">,</span>');const c=document.createElement('span'),s=document.createElement('s');c.className='d';c.appendChild(s);box.prepend(c);return{c,s,v:+v}});
  const nums=m=>[...Array(m).keys()].map(k=>k%10);
@@ -2499,10 +2499,10 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
  function draw(){busy=false;taps=0;const k=list[step];
   $('.dots').innerHTML=list.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('');
   const s=document.createElement('div');s.className='scene';s.innerHTML=scene(k);$('.scene').replaceWith(s);
-  $('.nav').innerHTML=k==='env'?'<button type="button" class="next" data-open>เปิดซอง</button>':`<button type="button" data-back>ย้อน</button>`+(k==='gift'?`<button type="button" class="next" data-gift>${HINT[game][0]}</button>`:k[0]==='q'?`<button type="button" class="next" data-go${ans[+k[1]]===undefined?' disabled':''}>ถัดไป →</button>`:k==='money'?'<button type="button" class="next" data-x>เก็บซอง</button>':'<button type="button" class="next" data-go>ถัดไป →</button>');
+  $('.nav').innerHTML=k==='env'?'<button type="button" class="next" data-open>เปิดซอง</button>':`<button type="button" data-back>ย้อน</button>`+(k==='gift'?'':k[0]==='q'?`<button type="button" class="next" data-go${ans[+k[1]]===undefined?' disabled':''}>ถัดไป →</button>`:k==='money'?'<button type="button" class="next" data-x>เก็บซอง</button>':'<button type="button" class="next" data-go>ถัดไป →</button>');
   const sc=s.querySelector('canvas.sc');if(sc)scratch(sc);
   s.querySelectorAll('[data-n]').forEach(el=>count(el,+el.dataset.n,1400));
-  const od=s.querySelector('[data-odo]');if(od){odo(od,+od.dataset.odo);g.onSeen?.()}
+  const od=s.querySelector('[data-odo]');if(od){$('.nav').style.visibility='hidden';odo(od,+od.dataset.odo,()=>{$('.nav').style.visibility='';g.onSeen?.()})}else $('.nav').style.visibility=''
   if(k==='wish'&&ev==='ny'){burst(.25,.22,50,1);setTimeout(()=>list[step]==='wish'&&burst(.75,.18,50,1),500)}}
  const reveal_=(ms)=>{const at=step;setTimeout(()=>{if(!host.isConnected||step!==at)return;step=list.length-1;draw()},still?0:ms)};
  const close=()=>{P=[];cancelAnimationFrame(raf);document.removeEventListener('keydown',esc);host.remove();g.onClose?.()};
