@@ -1081,7 +1081,13 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
  new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
  const st=document.createElement('style');st.textContent='.tc-mpick{display:inline-flex;gap:6px;max-width:100%;vertical-align:middle}.tc-mpick select{width:auto!important;min-width:0;flex:1 1 auto;margin:0}';document.head.append(st)})();
 /* จอแคบ: ตารางที่กว้างเกินกล่องจะเรียงเป็นการ์ดทีละแถว ไม่ถูกตัดด้านขวา */
-(function(){const st=document.createElement('style');st.textContent=`@media(max-width:700px){
+(function(){const st=document.createElement('style');st.textContent=`
+/* iPhone: ช่องวันที่/เวลามีความกว้างของตัวเอง ต้องบังคับให้อยู่ในคอลัมน์ */
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none!important;appearance:none!important;display:block;box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:44px}
+input::-webkit-date-and-time-value{min-height:1.4em;margin:0;text-align:left}
+div:has(>button)>input[type=date]{width:auto!important;flex:0 1 140px}
+label:has(>input[type=date]),div:has(>input[type=date]),div:has(>input[type=time]){min-width:0}
+@media(max-width:700px){
 table.tc-stack,table.tc-stack tbody,table.tc-stack tfoot,table.tc-stack tr,table.tc-stack td,table.tc-stack th{display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;white-space:normal!important;text-align:left!important}
 table.tc-stack thead,table.tc-stack colgroup{display:none!important}
 table.tc-stack tr{border-bottom:1px solid #d4dfed;padding:8px 0}
