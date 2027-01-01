@@ -2400,7 +2400,7 @@ p{color:var(--sub)}.gold,.stats b{color:var(--gold)}.dots i.on{background:var(--
 .pe.got.open span{position:relative;animation:crack .7s ease-out forwards}@keyframes crack{30%{transform:rotate(-14deg)}60%{transform:rotate(14deg)}100%{transform:scale(1.25);opacity:0}}
 .pond.picked .pe.got.open:after{content:"🎉";position:absolute;inset:0;display:grid;place-items:center;font-size:30px;animation:rise .5s .35s both}
 .scratch{position:relative;width:260px;height:150px;border-radius:18px;overflow:hidden;margin:12px 0;box-shadow:0 0 0 4px var(--gold),0 14px 30px rgba(0,0,0,.3)}.under{position:absolute;inset:0;background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;font-weight:500}.under b{font-size:44px}.scratch canvas.sc{position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;touch-action:none;cursor:pointer;z-index:1;transition:opacity .7s}.scratch canvas.sc.gone{opacity:0}
-.wheel{position:relative}.wheel i{position:absolute;z-index:1;left:50%;top:-10px;margin-left:-15px;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.wsvg{display:block}
+.wheel{position:relative}.scene .wnum{min-height:1.35em;font-size:34px;margin:8px 0 0}.wnum.odo .d{width:34px;background:#fff;color:#3a2a05}.wnum .c{color:#fff;font-size:26px}.wheel i{position:absolute;z-index:1;left:50%;top:-10px;margin-left:-15px;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}.wsvg{display:block}
 .scene h1.qh{font-family:'Mitr','Noto Sans Thai',sans-serif;font-weight:500;font-size:22px;line-height:1.5;text-wrap:balance}
 .gf{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:rgba(8,10,24,.86);font-family:'Mitr','Noto Sans Thai',system-ui,sans-serif;font-weight:300;line-height:1.5}
 .x{position:absolute;z-index:6;right:12px;top:28px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.28);color:#fff;font-size:17px}
@@ -2418,7 +2418,8 @@ function giftPlay(g){
  /* คำถามถามตัวเอง: ไม่บันทึก ไม่ส่งให้ใคร ไม่มีผลกับยอด */
  const QS=[['คิดว่าตัวเองเต็มที่กับงานแค่ไหน',['💯 เต็มร้อย','🔥 เกือบเต็ม','🙂 กลาง ๆ','🌱 ยังไปได้อีก']],['ดูแลงานและลูกค้าได้ดีแค่ไหน',['🌟 ดีมาก','👍 ดี','👌 พอใช้','🛠️ ขอปรับอีก']],['ช่วยเหลือเพื่อนในทีมบ่อยแค่ไหน',['🤝 ช่วยตลอด','💪 บ่อย','🙂 บางครั้ง','🌱 ยังน้อย']]],ans=[];
  const games=['box','egg','scratch','wheel'],game=games.includes(window.__gfGame)?window.__gfGame:games[Math.floor(Math.random()*games.length)];
- const HINT={box:['เปิดกล่อง','แตะกล่องเพื่อเปิด'],egg:['หยิบให้เลย','เลือกหยิบไข่ในบ่อ 1 ฟอง'],scratch:['ขูดให้เลย','ใช้นิ้วขูดบนการ์ด'],wheel:['หมุนวงล้อ','แตะวงล้อเพื่อหมุน']};
+ const HINT={box:['เปิดกล่อง','แตะกล่องเพื่อเปิด'],egg:['หยิบให้เลย','เลือกหยิบไข่ในบ่อ 1 ฟอง'],scratch:['ขูดให้เลย','ใช้นิ้วขูดบนการ์ด'],wheel:['หมุนวงล้อ','แตะวงล้อ หมุนทีละหลักจากหลักหน่วย']};
+ let rolled=false;
  let step=0,busy=false;
 const G='var(--gold)',W='#fff';
 const ART={
@@ -2442,6 +2443,7 @@ const count=(el,to,ms)=>{if(still){el.textContent=baht(to);return}const t0=perfo
 function odo(box,n){const digits=[...String(n)].reverse();box.innerHTML='';
  const done=()=>{if(!box.isConnected)return;burst(.5,.45,130,4);setTimeout(()=>box.isConnected&&burst(.2,.3,50,2),500);setTimeout(()=>box.isConnected&&burst(.8,.3,50,2),900)};
  /* กล่องโผล่ทีละหลัก จะได้ไม่รู้ล่วงหน้าว่ายอดมีกี่หลัก */
+ if(rolled){box.innerHTML=[...gfBaht(n)].map(ch=>ch===','?'<span class="c">,</span>':`<span class="d"><s>${ch}</s></span>`).join('');return void done()}
  const roll=i=>{if(!box.isConnected)return;if(i>=digits.length)return done();
   if(i&&i%3===0)box.insertAdjacentHTML('afterbegin','<span class="c">,</span>');
   const c=document.createElement('span'),strip=document.createElement('s'),v=+digits[i];c.className='d now';c.appendChild(strip);box.prepend(c);
@@ -2466,12 +2468,20 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
  $('.deco').innerHTML=deco();
  const pond=()=>{const P=[[14,16],[40,8],[67,15],[8,46],[34,38],[60,44],[79,40],[22,68],[49,66],[70,70]],C=['#fff6dc','#ffd9e4','#d9f0ff','#e6ffd9','#fff1a8'];
   return `<div class="pond">${P.map(([x,y],i)=>`<button type="button" class="pe" data-gift aria-label="หยิบไข่ฟองที่ ${i+1}" style="left:${x}%;top:${y}%;animation-delay:-${(i*.37).toFixed(2)}s"><span style="background:radial-gradient(circle at 35% 28%,#fff 0 12%,${C[i%5]} 45%,${C[i%5]})"></span></button>`).join('')}</div>`};
- const wheel=()=>{const C=['var(--gold)','#fff','var(--env)','#fff'],I=['💰','⭐','🎉','🍀','🎁','✨','🎊','❤️'];
-  return `<svg class="wsvg" width="250" height="250" viewBox="-110 -110 220 220" aria-hidden="true">${I.map((t,i)=>{const a=(i*45-112.5)*Math.PI/180,b=a+Math.PI/4,m=(i*45-90)*Math.PI/180;return `<path d="M0 0L${(100*Math.cos(a)).toFixed(2)} ${(100*Math.sin(a)).toFixed(2)}A100 100 0 0 1 ${(100*Math.cos(b)).toFixed(2)} ${(100*Math.sin(b)).toFixed(2)}z" fill="${C[i%4]}" stroke="var(--c2)" stroke-width="1.5"/><text x="${(68*Math.cos(m)).toFixed(1)}" y="${(68*Math.sin(m)).toFixed(1)}" font-size="24" text-anchor="middle" dominant-baseline="central">${t}</text>`}).join('')}<circle r="104" fill="none" stroke="var(--gold)" stroke-width="8"/><circle r="17" fill="var(--c2)" stroke="var(--gold)" stroke-width="4"/></svg>`};
+ const wheel=()=>{const C=['var(--gold)','#fff'],pt=(r,deg)=>{const a=(deg-90)*Math.PI/180;return (r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)};
+  return `<svg class="wsvg" width="240" height="240" viewBox="-110 -110 220 220" aria-hidden="true">${Array.from({length:10},(_,d)=>`<path d="M0 0L${pt(100,d*36-18)}A100 100 0 0 1 ${pt(100,d*36+18)}z" fill="${C[d%2]}" stroke="var(--c2)" stroke-width="1.5"/><text x="0" y="-74" transform="rotate(${d*36})" font-size="28" font-weight="600" fill="#3a2a05" text-anchor="middle" dominant-baseline="central">${d}</text>`).join('')}<circle r="104" fill="none" stroke="var(--gold)" stroke-width="8"/><circle r="22" fill="var(--c2)" stroke="var(--gold)" stroke-width="4"/></svg>`};
+ /* วงล้อเลข: หมุนได้ทีละหลักจากหลักหน่วย หมุนต่อเองจนครบยอด กล่องเลขโผล่ทีละหลัก */
+ function spin(){const w=$('.wsvg'),box=$('.wnum'),digits=[...String(amt)].reverse(),at=step;let i=0,turn=0;
+  const next=()=>{if(!host.isConnected||step!==at||!w.isConnected)return;const d=+digits[i];turn+=1440-((turn+d*36)%360);
+   w.style.transition=still?'none':'transform 1.9s cubic-bezier(.15,.65,.15,1)';w.getBoundingClientRect();w.style.transform=`rotate(${turn}deg)`;
+   setTimeout(()=>{if(!host.isConnected||step!==at||!w.isConnected)return;if(i&&i%3===0)box.insertAdjacentHTML('afterbegin','<span class="c">,</span>');
+    box.insertAdjacentHTML('afterbegin',`<span class="d"><s>${d}</s></span>`);burst(.5,.4,14,2);i++;
+    if(i<digits.length)setTimeout(next,still?0:450);else{rolled=true;reveal_(1500)}},still?0:1950)};
+  next()}
  function reveal(){const body={box:()=>`<button type="button" class="gift" data-gift aria-label="เปิดกล่องของขวัญ">${ART.gift}</button>`,
   egg:pond,
   scratch:()=>`<div class="scratch"><div class="under"><b>🎉</b>ได้โบนัสแล้ว!</div><canvas class="sc" width="520" height="300" aria-label="ขูดการ์ด"></canvas></div>`,
-  wheel:()=>`<button type="button" class="wheel" data-gift aria-label="หมุนวงล้อ"><i></i>${wheel()}</button>`}[game]();
+  wheel:()=>`<button type="button" class="wheel" data-gift aria-label="หมุนวงล้อ"><i></i>${wheel()}</button><div class="wnum odo" aria-live="polite"></div>`}[game]();
   return `<h1>บริษัทมีของจะให้</h1>${body}<p>${HINT[game][1]}</p>`}
  function scene(k){if(k[0]==='q'){const i=+k[1];return `<p class="qn">ถามตัวเอง ${i+1}/3</p><h1 class="qh">${QS[i][0]}</h1><div class="opts">${QS[i][1].map((o,j)=>`<button type="button" data-ans="${j}" class="${ans[i]===j?'on':''}">${o}</button>`).join('')}</div><p class="qs">คำตอบไม่บันทึก และไม่มีผลกับโบนัส</p>`}
   if(k==='gift')return reveal();
@@ -2497,7 +2507,7 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
   if(game==='box'){busy=true;$('.gift').classList.add('open');burst(.5,.5,90,5);return reveal_(900)}
   if(game==='egg'){busy=true;const all=R.querySelectorAll('.pe'),el=b?.classList.contains('pe')?b:all[Math.floor(Math.random()*all.length)];$('.pond').classList.add('picked');el.classList.add('got');
    return void setTimeout(()=>{if(!host.isConnected||!el.isConnected)return;el.classList.add('open');burst(.5,.45,110,5);reveal_(1200)},still?0:900)}
-  if(game==='wheel'){busy=true;const w=$('.wsvg');w.style.transition=still?'none':'transform 4.2s cubic-bezier(.12,.65,.1,1)';w.getBoundingClientRect();w.style.transform='rotate(2160deg)';return reveal_(4700)}
+  if(game==='wheel'){busy=true;return spin()}
   if(game==='scratch'){busy=true;$('.sc').classList.add('gone');burst(.5,.5,60,4);return reveal_(1200)}}
  /* การ์ดขูด: ขูดได้เกินครึ่งค่อนแล้วไปเฉลย */
  function scratch(c){const x=c.getContext('2d'),W=c.width,H=c.height,gr=x.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#f7dd8f');gr.addColorStop(.5,'#c99b34');gr.addColorStop(1,'#f3d27a');x.fillStyle=gr;x.fillRect(0,0,W,H);x.fillStyle='#5a3f06';x.font='600 40px Mitr, sans-serif';x.textAlign='center';x.fillText('ขูดตรงนี้',W/2,H/2+14);
