@@ -902,6 +902,7 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .tx-scroll{overflow-x:auto}.tx-miss{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#e1edff;font-weight:700;font-size:13px}.tx-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}.tx-empty,.tx-foot{color:#64748b;font-size:12.5px}
 .tx-year{display:grid;grid-template-columns:130px 1fr;gap:6px 12px}.tx-year b{color:#1e4799}
 @media(max-width:600px){.tx .tx-tabs button{font-size:12px;padding:8px}.tx-hero input{margin:0;width:100%}.tx-next{width:100%}.tx-year{grid-template-columns:1fr}}
+.tx-f>summary{align-items:center;justify-content:flex-start}.tx-date{flex:none;width:56px;border-radius:12px;background:#e1edff;color:#102e58;text-align:center;padding:6px 0;line-height:1.15}.tx-date b{display:block;font-size:21px}.tx-date i{font-style:normal;font-size:12px;font-weight:700}.tx-date.soon{background:#102e58;color:#fff}.tx-name{flex:1;min-width:0}.tx-name>b{font-size:15px}.tx-f summary .tx-left{color:#1e4799;font-weight:700}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -2189,8 +2190,9 @@ function txForms(ym,D){
   {id:'pnd1',n:'ภ.ง.ด.1',s:'หักภาษีเงินเดือน',day:7,amt:null,miss:['เว็บยังไม่คำนวณ ต้องคิดเอง'],rows:[]},
   {id:'sso',n:'สปส.1-10',s:'เงินสมทบประกันสังคม',day:15,amt:null,paperOnly:true,miss:['เว็บยังไม่คำนวณ ต้องคิดเอง'],rows:[]}]}
 function txCard(f,ym){const filed=txFiled()[ym+'|'+f.id],due=txDue(ym,f.day),online=f.paperOnly?'':txOnline(ym,f.day),none=f.amt===0&&!f.rows.length;
+ const last=online||due,left=Math.round((new Date(last)-new Date(today()))/864e5),when=filed?'':left<0?'เลยกำหนด':left===0?'วันนี้':'อีก '+left+' วัน';
  const chip=filed?['done','✓ ยื่นแล้ว']:f.amt===null?['','ทำเอง']:f.miss.length?['need','ต้องตรวจ']:none?['','ไม่มีรายการ']:['','พร้อมยื่น'];
- return `<details class="tx-f" data-f="${f.id}"${TX.open===f.id?' open':''}><summary><span><b>${f.n}</b><small>${f.s} · ${online?'ออนไลน์ภายใน '+txDay(online)+' (กระดาษ '+txDay(due)+')':'ภายใน '+txDay(due)}</small></span><span class="tx-amt">${f.amt===null?'-':txMoney(f.amt)}<em class="${chip[0]}">${chip[1]}</em></span></summary>
+ return `<details class="tx-f" data-f="${f.id}"${TX.open===f.id?' open':''}><summary><span class="tx-date${!filed&&left<=7?' soon':''}"><b>${+last.slice(8,10)}</b><i>${TH_M[+last.slice(5,7)-1]}</i></span><span class="tx-name"><b>${f.n}</b><small>${f.s} · ${online?'ออนไลน์ · กระดาษภายใน '+txDay(due):f.paperOnly?'ส่งภายในวันที่ตามป้าย':'กระดาษหรือออนไลน์'}</small>${when?`<small class="tx-left">${when}</small>`:''}</span><span class="tx-amt">${f.amt===null?'-':txMoney(f.amt)}<em class="${chip[0]}">${chip[1]}</em></span></summary>
  <div class="tx-body">${f.rows.length?`<table>${f.rows.map(([k,v])=>`<tr><td>${escape(k)}</td><td class="r">${txMoney(v)}</td></tr>`).join('')}</table>`:''}${f.miss.map(m=>`<p class="tx-miss">${escape(m)}</p>`).join('')}<div class="tx-acts"><button type="button" data-tx="filed" data-v="${f.id}">${filed?'ยกเลิก "ยื่นแล้ว"':'ทำเครื่องหมายว่ายื่นแล้ว'}</button></div></div></details>`}
 const txTable=(head,rows,empty)=>rows.length?`<div class="tx-scroll"><table><tr>${head.map(h=>`<th${h[1]?' class="r"':''}>${h[0]}</th>`).join('')}</tr>${rows.join('')}</table></div>`:`<p class="tx-empty">${empty}</p>`;
 function txReport(title,list,kind){return `<div class="tx-card"><h3>${title}</h3>${txTable([['วันที่'],['เลขที่'],['ชื่อ / สาขา'],['เลขภาษี'],['มูลค่า',1],['VAT',1]],
@@ -2202,7 +2204,8 @@ function txBody(ym,D){
   return `<div class="tx-card"><h3>เราหักเขา (นำส่งสรรพากร)</h3>${txTable([['วันที่'],['ผู้รับเงิน'],['แบบ'],['จ่าย (ก่อน VAT)',1],['ภาษี',1],['50 ทวิ']],D.whts.map((x,i)=>`<tr><td>${txDay(x.date)}</td><td>${escape(x.name)}</td><td>ภ.ง.ด.${x.form}</td><td class="r">${txMoney(x.base)}</td><td class="r">${txMoney(x.wht)}</td><td><button type="button" data-tx="cert" data-v="${i}">พิมพ์</button></td></tr>`),'เดือนนี้ไม่มีรายการ (ตั้งหมวดบิลซื้อเป็น "จ้างช่วง/บริการ" หรือ "ค่าเช่า" และติ๊กถูกต้อง)')}</div>
   <div class="tx-card"><h3>เขาหักเรา (เก็บใบ 50 ทวิ ไว้ใช้ตอนยื่นสิ้นปี)</h3>${txTable([['ลูกค้า'],['ใบกำกับ'],['ถูกหัก',1]],theirs.map(x=>`<tr><td>${escape(x.name)}</td><td>${escape(x.no)}</td><td class="r">${txMoney(x.wht)}</td></tr>`),'เดือนนี้ไม่มีรายการ')}</div>`}
  if(TX.tab==='y')return `<div class="tx-card"><h3>ปฏิทินทั้งปี (รอบบัญชี ม.ค.–ธ.ค.)</h3><div class="tx-year"><b>ทุกเดือน วันที่ 7</b><span>ภ.ง.ด.1 / 3 / 53</span><b>ทุกเดือน วันที่ 15</b><span>ภ.พ.30 และ สปส.1-10</span><b>สิ้น ก.พ.</b><span>ภ.ง.ด.1ก สรุปเงินเดือนปีก่อน</span><b>ภายใน เม.ย.</b><span>ประชุมอนุมัติงบ</span><b>ปลาย พ.ค.</b><span>ภ.ง.ด.50 และส่งงบการเงินให้ DBD ตามกำหนด</span><b>ปลาย ส.ค.</b><span>ภ.ง.ด.51 ภาษีกลางปี</span></div></div>`;
- return txForms(ym,D).map(f=>txCard(f,ym)).join('')}
+ const key=f=>(txFiled()[ym+'|'+f.id]?'1':'0')+((!f.paperOnly&&txOnline(ym,f.day))||txDue(ym,f.day));
+ return txForms(ym,D).sort((a,b)=>key(a).localeCompare(key(b))).map(f=>txCard(f,ym)).join('')}
 function txDraw(){if(!TX.root)return;const ym=TX.month,D=txData(ym);
  const next=txForms(ym,D).filter(f=>f.amt&&!txFiled()[ym+'|'+f.id]).map(f=>({n:f.n,d:txOnline(ym,f.day)||txDue(ym,f.day)})).sort((a,b)=>a.d.localeCompare(b.d))[0];
  TX.root.innerHTML=`<div class="tx-hero"><div><h2>ศูนย์ภาษี</h2><p>เดือนภาษี ${txMonthName(ym)}</p></div><input type="month" data-tx-month value="${ym}" aria-label="เลือกเดือนภาษี"><div class="tx-next">ยื่นถัดไป<b>${next?txDay(next.d)+' · '+next.n:'ไม่มียอดค้าง'}</b></div></div>
