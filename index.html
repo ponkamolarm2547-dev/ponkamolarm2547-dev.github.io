@@ -733,6 +733,9 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .mp-tag{flex:none;font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;background:#f5f8ff;border:1px solid #d4dfed;color:#475569}.mp-tag.rd{background:#102e58;border-color:#102e58;color:#fff}
 .mp-named[data-srcf="r"] .mp-row:not([data-src*="r"]),.mp-named[data-srcf="q"] .mp-row:not([data-src*="q"]){display:none!important}
 .mp-tag.unk{background:#fff;border-color:#c9d6ec;color:#64748b;font-weight:500}.mp-satbar .mp-tag,.mp-nums .mp-tag,.st-head .mp-tag{display:inline-block;margin-left:4px;vertical-align:middle}.mp-satbar .mp-tag.rd,.st-head .mp-tag.rd{background:#fff;border-color:#fff;color:#102e58}
+#ac_map .mp-own-btn{font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:99px;padding:4px 10px;min-height:0;margin-left:6px;vertical-align:middle}
+#ownDialog{width:min(340px,92vw);box-sizing:border-box;text-align:center}#ownDialog h2{margin:0 0 4px;font-size:18px;color:#102e58}#ownDialog p{margin:0 0 12px;color:#64748b}
+.mp-own-list{display:grid;gap:8px;margin-bottom:12px}.mp-own-list button{padding:12px;font-weight:700;border:1px solid #c9d6ec;background:#f5f8ff;color:#102e58;border-radius:12px}.mp-own-list button.on{background:#1e4799;border-color:#1e4799;color:#fff}
 #tcDemo main:has(#home:not(.hidden)) #adminHeading,#tcDemo main:has(#home:not(.hidden)) #stats{display:none!important}
 .hm-root{color:#102e58;animation:hmIn .4s ease}@keyframes hmIn{from{opacity:0;transform:translateY(8px)}}
 .hm-hero{position:relative;overflow:hidden;border-radius:20px;padding:22px;color:#fff;background:radial-gradient(120% 140% at 90% 0%,#3b74d1 0,#1e4799 40%,#0d2247 100%);margin-bottom:14px}
@@ -1523,9 +1526,11 @@ function mpSat(){
  mpQ('[data-mpx="th"]').hidden=MP.view!=='map';mpQ('[data-mpx="satbox"]').hidden=MP.view!=='sat';if(MP.view!=='sat')return;
  mpQ('[data-mpx="nums"]').innerHTML=mpItems().map((p,n)=>{const nm=escape(p.label||p.name);return `<button type="button" data-mp="see" data-v="${p.id}" class="${MP.sat&&MP.sat.id===p.id?'on':''}" title="${nm}">${n+1}. ${nm} ${mpOwnTag(p,p.prov||MP.prov)}</button>`}).join('');
  const s=MP.sat&&MP.sat.prov===MP.prov?MP.sat:null,q=encodeURIComponent(s?s.q||s.pos.lat+','+s.pos.lng:full+' ประเทศไทย');
+ const own=s&&mpOwner(s,s.prov);
+ mpQ('[data-mpx="satname"]').innerHTML=s?escape(s.label||s.name)+' '+mpOwnTag(s,s.prov,true)+(own&&staff()?` <button type="button" class="mp-own-btn" data-own>${own.length?'แก้เจ้าของ':'เลือกเจ้าของ'}</button>`:''):escape(full);
  if(f.dataset.q===q)return;f.dataset.q=q;
  f.src='https://maps.google.com/maps?q='+q+'&t=k&hl=th'+(s?'&z=18&iwloc=':'')+'&output=embed';
- mpQ('[data-mpx="satname"]').innerHTML=s?escape(s.label||s.name)+' '+mpOwnTag(s,s.prov,true):escape(full);mpQ('[data-mpx="satlink"]').href='https://www.google.com/maps/search/?api=1&query='+q;
+ mpQ('[data-mpx="satlink"]').href='https://www.google.com/maps/search/?api=1&query='+q;
 }
 /* ลากเพื่อเลื่อน ใช้ล้อเมาส์หรือสองนิ้วเพื่อซูม */
 function mpView(svg){return svg.getAttribute('viewBox').split(' ').map(Number)}
@@ -1610,8 +1615,12 @@ function mpDraw(){
 /* รายชื่อ KFC จากประกาศของผู้ให้บริการ ไม่มีพิกัด จึงค้นด้วยชื่อ */
 /* สาขา KFC นี้เป็นของใคร: เทียบชื่อกับรายชื่อ RD / QSA แบบตรงตัวเท่านั้น ไม่เดา */
 const mpNorm=t=>String(t).replace(/^KFC\s*/i,'').replace(/สาขา|ไดร์?ฟ์?\s*ทรู|[\s().,'\-]/g,'').toLowerCase();
+/* เก็บรวมกับข้อมูลที่พัก (stays) เพราะพนักงานอ่านได้แต่แก้ไม่ได้ */
+const mpOwnKeys=(p,prov)=>{const n=mpNorm(p.label||p.name||'');return [!p.list&&p.id?'p:'+p.id:'',n.length>=4?'n:'+prov+':'+n:''].filter(Boolean)};
+const mpManual=(p,prov)=>{const all=((window.__tc&&window.__tc.state.stays)||[]).filter(x=>x.kind==='own');for(const k of mpOwnKeys(p,prov)){const h=all.find(x=>x.key===k);if(h)return h}return null};
 function mpOwner(p,prov){
  if(!p||p.b==='lotus'||/lotus/i.test(p.label||'')&&p.b!=='kfc')return null;
+ const man=mpManual(p,prov);if(man&&man.owner)return [man.owner];
  const n=mpNorm(p.label||p.name||''),near=!!p.pos&&(MP_QSA[prov]||[]).some(x=>mpDist(p.pos,{lat:x[1],lng:x[2]})<.12),nearRD=!!p.pos&&(MP_RD[prov]||[]).some(x=>mpDist(p.pos,{lat:x[1],lng:x[2]})<.15);if(n.length<4)return [nearRD&&'RD',near&&'QSA'].filter(Boolean);
  const src=(MP_KFC[prov]||[]).filter(x=>mpNorm(x[0])===n).map(x=>x[1]).join('');
  return [(nearRD||src.includes('r'))&&'RD',(near||src.includes('q'))&&'QSA'].filter(Boolean);
@@ -1627,7 +1636,7 @@ function mpNamed(){
  tabs.innerHTML=[['pins','บนแผนที่',mpItems().length],['names','รายชื่อ KFC',all.length]].map(([v,l,n])=>`<button type="button" data-mp="tab" data-v="${v}" class="${(v==='names')===names?'on':''}" aria-pressed="${(v==='names')===names}">${l} <b>${n}</b></button>`).join('');
  if(box.dataset.prov===MP.prov)return;box.dataset.prov=MP.prov;delete box.dataset.srcf;
  box.innerHTML=(all.length>8?'<input type="search" class="mp-find" data-mp-find placeholder="ค้นชื่อสาขา" aria-label="ค้นชื่อสาขา">':'')+
-  (all.length?'<div class="mp-srcs">'+[['','ทั้งหมด',all.length],['r','RD',all.filter(x=>x[1].includes('r')).length],['q','QSA',all.filter(x=>x[1].includes('q')).length]].map(([v,l,c])=>`<button type="button" data-rdf="${v}" class="${v?'':'on'}" aria-pressed="${!v}">${l} <b>${c}</b></button>`).join('')+'</div><div class="mp-names">'+all.map(([n,src],i)=>`<div class="mp-row" data-src="${src}"><i style="background:${MP_BR.kfc.c}"></i><button type="button" class="mp-nm" data-mp="seen" data-v="${i}" aria-label="ดูดาวเทียม ${escape(n)}">${escape(n)}</button>${src.includes('r')?'<em class="mp-tag rd">RD</em>':''}${src.includes('q')?'<em class="mp-tag">QSA</em>':''}<a class="mp-ic" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mpNameQ(n,MP.prov))}" target="_blank" rel="noopener noreferrer" aria-label="เปิด ${escape(n)} ใน Google Maps" title="เปิดใน Google Maps">↗</a></div>`).join('')+'</div><p class="mp-src">ที่มา: เว็บ QSA และประกาศ RD ปี 2565 · ไม่มีพิกัด ควรตรวจก่อนเดินทาง</p>':'<p class="mp-empty">ไม่มีรายชื่อในจังหวัดนี้</p>');
+  (all.length?'<div class="mp-srcs">'+[['','ทั้งหมด',all.length],['r','RD',all.filter(x=>x[1].includes('r')).length],['q','QSA',all.filter(x=>x[1].includes('q')).length]].map(([v,l,c])=>`<button type="button" data-rdf="${v}" class="${v?'':'on'}" aria-pressed="${!v}">${l} <b>${c}</b></button>`).join('')+'</div><div class="mp-names">'+all.map(([n,raw],i)=>{const man=mpManual({name:n,list:true},MP.prov)?.owner,src=man?{RD:'r',QSA:'q',CRG:'c'}[man]:raw;return `<div class="mp-row" data-src="${src}"><i style="background:${MP_BR.kfc.c}"></i><button type="button" class="mp-nm" data-mp="seen" data-v="${i}" aria-label="ดูดาวเทียม ${escape(n)}">${escape(n)}</button>${src.includes('r')?'<em class="mp-tag rd">RD</em>':''}${src.includes('q')?'<em class="mp-tag">QSA</em>':''}${src==='c'?'<em class="mp-tag">CRG</em>':''}<a class="mp-ic" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mpNameQ(n,MP.prov))}" target="_blank" rel="noopener noreferrer" aria-label="เปิด ${escape(n)} ใน Google Maps" title="เปิดใน Google Maps">↗</a></div>`}).join('')+'</div><p class="mp-src">ที่มา: เว็บ QSA และประกาศ RD ปี 2565 · ไม่มีพิกัด ควรตรวจก่อนเดินทาง</p>':'<p class="mp-empty">ไม่มีรายชื่อในจังหวัดนี้</p>');
 }
 function mpDots(){
  const g=mpQ('[data-mpx="th"] .mp-dots');if(!g)return;
@@ -1662,7 +1671,7 @@ async function mpClick(e){
  const b=e.target.closest('[data-mp]');if(!b)return;const a=b.dataset.mp,v=b.dataset.v;mpMsg('');
  if(a==='brand')MP.brand=v;
  else if(a==='reg'){MP.reg=v;MP.prov=MP_REG[v].split(' ')[0];MP.zoom='region';MP.view='map'}
- else if(a==='seen'){const x=(MP_KFC[MP.prov]||[])[+v];if(!x)return;MP.sat={id:'n'+v,prov:MP.prov,label:x[0],name:x[0],b:'kfc',q:mpNameQ(x[0],MP.prov)};const at=(MP_QSA[MP.prov]||[]).find(y=>mpNorm(y[0])===mpNorm(x[0]));if(at){MP.sat.pos={lat:at[1],lng:at[2]};delete MP.sat.q}MP.view='sat';MP.zoom='prov';mpDraw();mpQ('[data-mpx="satbox"]').scrollIntoView({block:'nearest',behavior:mpStill()?'auto':'smooth'});return}
+ else if(a==='seen'){const x=(MP_KFC[MP.prov]||[])[+v];if(!x)return;MP.sat={id:'n'+v,prov:MP.prov,label:x[0],name:x[0],b:'kfc',list:true,q:mpNameQ(x[0],MP.prov)};const at=(MP_QSA[MP.prov]||[]).find(y=>mpNorm(y[0])===mpNorm(x[0]));if(at){MP.sat.pos={lat:at[1],lng:at[2]};delete MP.sat.q}MP.view='sat';MP.zoom='prov';mpDraw();mpQ('[data-mpx="satbox"]').scrollIntoView({block:'nearest',behavior:mpStill()?'auto':'smooth'});return}
  else if(a==='tab')MP.tab=v;
  else if(a==='zin'||a==='zout'){const s=mpQ('[data-mpx="th"] svg');s.dataset.to='user';mpZoomAt(s,a==='zin'?.7:1.43);return}
  else if(a==='zfit'){const s=mpQ('[data-mpx="th"] svg');s.dataset.to='';mpZoom();return}
@@ -1701,6 +1710,21 @@ function mpFold(){
  b.hidden=count<7;b.textContent=open?'ย่อรายการ ▴':'ดูสาขาทั้งหมด ('+count+') ▾';b.setAttribute('aria-expanded',open);
  const on=n.querySelector('.on');if(on&&!open)n.scrollTop=Math.max(0,on.offsetTop-n.offsetTop-6);
 }
+
+/* กดเลือกเจ้าของสาขาเอง */
+document.addEventListener('click',e=>{
+ const open=e.target.closest('[data-own]');
+ if(open){const p=MP.sat;if(!p||!staff())return;
+  let d=document.getElementById('ownDialog');if(!d){d=document.createElement('dialog');d.id='ownDialog';document.getElementById('tcDemo').appendChild(d)}
+  const cur=mpManual(p,p.prov)?.owner||'';
+  d.innerHTML=`<h2>สาขานี้ของใคร</h2><p>${escape(p.label||p.name)}</p><div class="mp-own-list">${[['RD','RD'],['QSA','QSA'],['CRG','CRG'],['','อัตโนมัติ (ตามรายชื่อ)']].map(([v,l])=>`<button type="button" data-ownset="${v}" class="${cur===v?'on':''}">${l}</button>`).join('')}</div><button type="button" data-ownclose>ยกเลิก</button>`;
+  d.showModal();return}
+ const b=e.target.closest('[data-ownset],[data-ownclose]');if(!b)return;const d=document.getElementById('ownDialog');
+ if(b.hasAttribute('data-ownclose'))return d.close();
+ const p=MP.sat;if(!p||!staff())return;const key=mpOwnKeys(p,p.prov)[0];if(!key)return d.close();
+ const state=window.__tc.state;state.stays=state.stays||[];const old=state.stays.find(x=>x.kind==='own'&&x.key===key);
+ if(old)old.owner=b.dataset.ownset;else state.stays.push({id:uid(),kind:'own',key,owner:b.dataset.ownset});
+ d.close();update('บันทึกเจ้าของสาขาแล้ว');const box=MP.root.querySelector('.mp-named');if(box)delete box.dataset.prov;mpDraw()});
 /* หน้าภาพรวม: วันนี้ / ค่าแรงรอบนี้ / เอกสารค้าง */
 function tcHomeHtml(){
  const t=today(),W=state.workers.filter(w=>w.employment!=='inactive'),name=w=>escape(w.nickname||w.name);
@@ -1878,7 +1902,7 @@ const stTel=t=>String(t||'').split(/[;,]/)[0].replace(/[^\d+]/g,'');
 /* สาขาที่กำลังดู และพิกัดของมัน */
 function stPoint(){
  const s=MP.view==='sat'&&MP.sat&&MP.sat.prov===MP.prov?MP.sat:null;if(!s)return null;
- return {name:s.label||s.name,b:s.b,prov:s.prov,pos:s.pos||ST.geo[s.id+s.prov+s.name]||null,approx:!s.pos,key:s.id+s.prov+s.name,q:s.q};
+ return {name:s.label||s.name,b:s.b,id:s.id,list:s.list,prov:s.prov,pos:s.pos||ST.geo[s.id+s.prov+s.name]||null,approx:!s.pos,key:s.id+s.prov+s.name,q:s.q};
 }
 async function stLocate(p){
  ST.geo[p.key]='wait';tcStayDraw();
@@ -1898,7 +1922,7 @@ async function stFetch(p,key){
 }
 /* รวมที่พักจากข้อมูลเปิดกับที่ทีมบันทึกไว้ แล้วเรียง: ตรงงบก่อน ตามด้วยระยะใกล้ */
 function stList(p,found){
- const saved=state.stays||[],used=new Set();
+ const saved=(state.stays||[]).filter(x=>x.kind!=='own'),used=new Set();
  const L=found.map(f=>{const s=saved.find(x=>x.osm===f.osm);if(s)used.add(s.id);return s?{...f,...s,type:f.type,phone:s.phone||f.phone,addr:f.addr,web:f.web}:f});
  for(const s of saved){if(used.has(s.id)||!s.lat)continue;if(stKm(p.pos,s)<=ST.radius)L.push({...s,type:s.type||'own'})}
  return L.map(x=>({...x,km:stKm(p.pos,x),ok:stOk(x)})).filter(x=>x.km<=ST.radius).sort((a,b)=>b.ok-a.ok||a.km-b.km);
@@ -1922,7 +1946,7 @@ window.tcStayDraw=function(){
  const sat=MP.root&&MP.root.querySelector('[data-mpx="satbox"]');if(!sat)return;
  let box=MP.root.querySelector('.st-box');if(!box){box=document.createElement('section');box.className='st-box';MP.root.querySelector('.mp-stage').after(box);box.addEventListener('click',stClick)}
  const p=stPoint();box.hidden=!(p||MP.zoom==='prov');if(box.hidden)return;
- let h=`<div class="st-head"><div><h3>ห้องพักรายวัน / ม่านรูด${p?'รอบสาขา':''}</h3><p>${p?escape(p.name)+' '+mpOwnTag({name:p.name,b:p.b},p.prov,true)+' · ':''}งบไม่เกิน ${ST_MAX} บาท/คืน · นอน ${ST_PPL} คน</p></div></div>`;
+ let h=`<div class="st-head"><div><h3>ห้องพักรายวัน / ม่านรูด${p?'รอบสาขา':''}</h3><p>${p?escape(p.name)+' '+mpOwnTag({name:p.name,b:p.b,id:p.id,list:p.list},p.prov,true)+' · ':''}งบไม่เกิน ${ST_MAX} บาท/คืน · นอน ${ST_PPL} คน</p></div></div>`;
  if(!p){box.innerHTML=h+'<p class="st-hint">กดชื่อสาขาในรายการ เพื่อดูที่พักรอบสาขานั้น</p>';return}
  const gurl=w=>p.pos&&p.pos!=='wait'&&p.pos!=='none'?`https://www.google.com/maps/search/${encodeURIComponent(w)}/@${p.pos.lat},${p.pos.lng},14z`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(w+' ใกล้ '+(p.q||p.name+' '+p.prov))}`;
  const gbtn=`<div class="st-find"><span>ค้นเพิ่มใน Google Maps</span>${['ม่านรูด','ห้องพักรายวัน','รีสอร์ทรายวัน'].map(w=>`<a class="st-g" href="${gurl(w)}" target="_blank" rel="noopener noreferrer">${w} ↗</a>`).join('')}</div>`;
