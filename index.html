@@ -2444,18 +2444,18 @@ function burst(x,y,n,up){if(still)return;cv.width=cv.clientWidth;cv.height=cv.cl
 function tick(){cx.clearRect(0,0,cv.width,cv.height);P=P.filter(p=>p.l-->0);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.14;p.vx*=.985;p.t+=.2;cx.globalAlpha=Math.min(1,p.l/30);cx.fillStyle=p.c;cx.beginPath();if(p.coin){cx.ellipse(p.x,p.y,Math.abs(Math.cos(p.t))*p.r*1.6+1,p.r*1.6,0,0,7);cx.fillStyle='#f1d592'}else cx.rect(p.x,p.y,p.r,p.r*Math.abs(Math.sin(p.t))+1);cx.fill()}raf=P.length?requestAnimationFrame(tick):0}
 const count=(el,to,ms)=>{if(still){el.textContent=baht(to);return}const t0=performance.now(),run=t=>{const p=Math.max(0,Math.min(1,(t-t0)/ms));el.textContent=baht(Math.round(to*(1-Math.pow(1-p,3))));if(p<1&&el.isConnected)requestAnimationFrame(run)};requestAnimationFrame(run)};
 /* เลขหมุนทีละหลัก เริ่มจากหลักหน่วย */
-function odo(box,n){const digits=[...String(n)].reverse();box.innerHTML='';
+function odo(box,n){const len=Math.max(5,String(n).length),digits=String(n).padStart(len,'0').split('').reverse();box.innerHTML='';
  const done=()=>{if(!box.isConnected)return;burst(.5,.45,130,4);setTimeout(()=>box.isConnected&&burst(.2,.3,50,2),500);setTimeout(()=>box.isConnected&&burst(.8,.3,50,2),900)};
- /* กล่องโผล่ทีละหลัก จะได้ไม่รู้ล่วงหน้าว่ายอดมีกี่หลัก */
- if(rolled){box.innerHTML=[...gfBaht(n)].map(ch=>ch===','?'<span class="c">,</span>':`<span class="d"><s>${ch}</s></span>`).join('');return void done()}
- const roll=i=>{if(!box.isConnected)return;if(i>=digits.length)return done();
-  if(i&&i%3===0)box.insertAdjacentHTML('afterbegin','<span class="c">,</span>');
-  const c=document.createElement('span'),strip=document.createElement('s'),v=+digits[i];c.className='d now';c.appendChild(strip);box.prepend(c);
-  if(!still)c.animate([{transform:'scale(0)'},{transform:'scale(1)'}],{duration:260,easing:'cubic-bezier(.3,1.6,.5,1)'});
-  strip.innerHTML=[...Array(30).keys()].map(k=>k%10).concat(v).join('<br>');
-  const a=strip.animate([{transform:'translateY(0)'},{transform:'translateY(-'+30*1.25+'em)'}],{duration:still?1:1150,easing:'cubic-bezier(.15,.7,.25,1)',fill:'forwards'});
-  a.onfinish=()=>{c.className='d';setTimeout(()=>roll(i+1),still?0:180)}};
- setTimeout(()=>roll(0),still?0:600)}
+ /* 5 กล่องเสมอ (ไม่บอกใบ้ว่าได้กี่หลัก) หมุนพร้อมกัน แล้วหยุดทีละหลักจากหลักหน่วย */
+ const boxes=digits.map((v,i)=>{if(i&&i%3===0)box.insertAdjacentHTML('afterbegin','<span class="c">,</span>');const c=document.createElement('span'),s=document.createElement('s');c.className='d';c.appendChild(s);box.prepend(c);return{c,s,v:+v}});
+ const nums=m=>[...Array(m).keys()].map(k=>k%10);
+ if(rolled||still){boxes.forEach(b=>b.s.textContent=b.v);return void done()}
+ boxes.forEach(b=>{b.s.innerHTML=nums(11).join('<br>');b.spin=b.s.animate([{transform:'translateY(0)'},{transform:'translateY(-'+10*1.25+'em)'}],{duration:420,iterations:Infinity})});
+ const stop=i=>{if(!box.isConnected)return;if(i>=boxes.length)return done();const b=boxes[i];b.c.className='d now';b.spin?.cancel?.();
+  b.s.innerHTML=nums(20).concat(b.v).join('<br>');
+  const a=b.s.animate([{transform:'translateY(0)'},{transform:'translateY(-'+20*1.25+'em)'}],{duration:i+1===boxes.length?1700:1000,easing:'cubic-bezier(.12,.7,.2,1)',fill:'forwards'});
+  a.onfinish=()=>{b.s.textContent=b.v;a.cancel?.();b.c.className='d';setTimeout(()=>stop(i+1),250)}};
+ setTimeout(()=>stop(0),1500)}
 const flower=(c,m,n)=>`<svg viewBox="0 0 40 40" width="100%">${Array.from({length:n},(_,i)=>`<ellipse cx="20" cy="10" rx="7" ry="10" fill="${c}" transform="rotate(${i*360/n} 20 20)"/>`).join('')}<circle cx="20" cy="20" r="5" fill="${m}"/></svg>`;
 function deco(){const at=(i,a,b)=>(i*a)%b;
  if(ev==='cny')return `<svg style="left:0;top:0;width:100%;height:100%" viewBox="0 0 390 660" preserveAspectRatio="none">${[[-10,120],[300,90],[-30,520],[290,560]].map(([x,y])=>`<path transform="translate(${x} ${y})" d="M0 30q10-26 32-14q8-24 34-16q24-4 26 18q22 0 20 22H0z" fill="#ffd46b" opacity=".13"/>`).join('')}<rect x="7" y="7" width="376" height="646" rx="24" fill="none" stroke="#ffd46b" stroke-width="2" opacity=".55"/></svg>`
