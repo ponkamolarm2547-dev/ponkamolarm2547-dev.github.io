@@ -2071,6 +2071,7 @@ function byNewSet(){BUY.check=false;BUY.cur={id:'',by:'',received:today(),advanc
 function byWarns(r,i){const w=[],key=byDupKey(r),c=BUY.cur;
  if(key&&(c.rows.findIndex(x=>byDupKey(x)===key)<i||byAll().some(s=>s.id!==c.id&&s.rows.some(x=>byDupKey(x)===key))))w.push([1,'บิลซ้ำกับที่เคยกรอก']);
  if(!r.s||!byNum(r.a))w.push([1,'ยังกรอกไม่ครบ']);
+ if(r.t==='full'&&!String(r.n||'').trim())w.push([0,'ยังไม่มีเลขที่บิล ถ้าจะเคลม VAT ต้องมีเลข ถ้าบิลไม่มีเลขเลยให้เลือกประเภทอื่น']);
  if(r.t==='abb'||r.t==='cash')w.push([0,'เคลม VAT ไม่ได้ ถ้าต้องการเคลมให้ขอใบกำกับเต็มรูป']);
  if(r.buyerBad&&r.t==='full')w.push([1,'ชื่อผู้ซื้อในบิลอาจไม่ใช่บริษัท ตรวจอีกครั้ง']);
  if(byWht(r))w.push([0,'ต้องหัก ณ ที่จ่าย '+(r.c==='rent'?5:3)+'% = '+byBaht(byWht(r))+' บาท']);
@@ -2081,8 +2082,8 @@ function byWarns(r,i){const w=[],key=byDupKey(r),c=BUY.cur;
 function byTotals(){const c=BUY.cur;let tot=0,vat=0,bad=0,n=0;c.rows.forEach((r,i)=>{const w=byWarns(r,i),dup=w.some(x=>x[1].startsWith('บิลซ้ำ'));if(w.some(x=>x[0]))bad++;if(!dup&&byNum(r.a)){n++;tot+=byNum(r.a);if(!byLate(r,c.received))vat+=byVat(r)}});return{tot,vat,bad,n,pay:tot-byNum(c.advance)}}
 const byOpt=(l,v)=>l.map(([k,t])=>`<option value="${k}"${k===v?' selected':''}>${t}</option>`).join('');
 /* ช่องที่ต้องกรอกก่อนบันทึก (มี * กำกับ) */
-const byNeed=r=>[['s','ร้าน'],['a','ยอดรวม'],['d','วันที่ในบิล'],...(r.t==='full'?[['n','เลขที่บิล']]:[])].filter(([k])=>k==='a'?!(byNum(r.a)>0):!String(r[k]||'').trim());
-const byStar=(r,k)=>['s','a','d'].includes(k)||(k==='n'&&r.t==='full')?' <u>*</u>':'';
+const byNeed=r=>[['s','ร้าน'],['a','ยอดรวม'],['d','วันที่ในบิล']].filter(([k])=>k==='a'?!(byNum(r.a)>0):!String(r[k]||'').trim());
+const byStar=(r,k)=>['s','a','d'].includes(k)?' <u>*</u>':'';
 function byRowHtml(r,i){const lack=BUY.check?byNeed(r).map(x=>x[0]):[];const f=(k,label,span,attr)=>`<label class="by-f s${span}${lack.includes(k)?' lack':''}"><span>${label}${byStar(r,k)}</span><input data-k="${k}" value="${escape(r[k]??'')}" ${attr||''}></label>`;
  const sel=(k,label,span,list)=>`<label class="by-f s${span}"><span>${label}</span><select data-k="${k}">${byOpt(list,r[k])}</select></label>`,img=BUY.img[r.k];
  const busy=BUY.busy[r.k],queued=BUY.wait[r.k],done=BUY.read[r.k];
