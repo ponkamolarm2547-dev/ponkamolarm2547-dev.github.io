@@ -1068,7 +1068,7 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
  const native=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
  const opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};
  function wrap(inp){if(inp.dataset.mp)return;inp.dataset.mp='1';
-  const box=document.createElement('span'),ms=document.createElement('select'),ys=document.createElement('select');box.className='mp';ms.setAttribute('aria-label','เดือน');ys.setAttribute('aria-label','ปี พ.ศ.');
+  const box=document.createElement('span'),ms=document.createElement('select'),ys=document.createElement('select');box.className='tc-mpick';ms.setAttribute('aria-label','เดือน');ys.setAttribute('aria-label','ปี พ.ศ.');
   TH.forEach((t,i)=>ms.append(opt(String(i+1).padStart(2,'0'),t)));
   const now=new Date().getFullYear();for(let y=now+10;y>=2015;y--)ys.append(opt(String(y),String(y+543)));
   const sync=()=>{const [y,m]=(native.get.call(inp)||'').split('-');if(!y||!m)return;if(![...ys.options].some(o=>o.value===y))ys.append(opt(y,String(+y+543)));ys.value=y;ms.value=m};
@@ -1079,7 +1079,23 @@ document.addEventListener('change',e=>{const i=e.target.closest&&e.target.closes
   if(!native.get.call(inp)){ms.selectedIndex=-1;ys.selectedIndex=-1}}
  const scan=()=>document.querySelectorAll('input[type=month]:not([data-mp])').forEach(wrap);
  new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});scan();
- const st=document.createElement('style');st.textContent='.mp{display:inline-flex;gap:6px;max-width:100%;vertical-align:middle}.mp select{width:auto!important;min-width:0;flex:1 1 auto;margin:0}';document.head.append(st)})();
+ const st=document.createElement('style');st.textContent='.tc-mpick{display:inline-flex;gap:6px;max-width:100%;vertical-align:middle}.tc-mpick select{width:auto!important;min-width:0;flex:1 1 auto;margin:0}';document.head.append(st)})();
+/* จอแคบ: ตารางที่กว้างเกินกล่องจะเรียงเป็นการ์ดทีละแถว ไม่ถูกตัดด้านขวา */
+(function(){const st=document.createElement('style');st.textContent=`@media(max-width:700px){
+table.tc-stack,table.tc-stack tbody,table.tc-stack tfoot,table.tc-stack tr,table.tc-stack td,table.tc-stack th{display:block!important;width:auto!important;min-width:0!important;max-width:100%!important;box-sizing:border-box;white-space:normal!important;text-align:left!important}
+table.tc-stack thead,table.tc-stack colgroup{display:none!important}
+table.tc-stack tr{border-bottom:1px solid #d4dfed;padding:8px 0}
+table.tc-stack td{border:0!important;padding:4px 12px!important;overflow-wrap:anywhere}
+table.tc-stack td[data-label]:before{content:attr(data-label);display:block;font-size:11.5px;color:#6b7a90;font-weight:600}
+table.tc-stack td:empty{display:none!important}
+#employeeTabs{flex-wrap:wrap!important;overflow:visible!important}}
+.rk-podium>.empty{grid-column:1/-1}`;document.head.append(st);
+ function fit(){if(innerWidth>700)return;document.querySelectorAll('main table,.panel table').forEach(t=>{if(t.closest('#slipDoc')||t.classList.contains('tc-stack')||!t.offsetWidth)return;const p=t.parentElement;if(t.offsetWidth<=p.clientWidth+2)return;
+   const heads=[...t.querySelectorAll('thead th')].map(h=>h.textContent.trim());t.classList.add('tc-stack');mark(t,heads)});
+  document.querySelectorAll('table.tc-stack').forEach(t=>mark(t,[...t.querySelectorAll('thead th')].map(h=>h.textContent.trim())))}
+ function mark(t,heads){t.querySelectorAll('tbody tr,tfoot tr').forEach(r=>[...r.children].forEach((c,i)=>{if(c.colSpan===1&&r.children.length>1&&heads[i]&&!c.dataset.label)c.dataset.label=heads[i]}))}
+ let timer;const soon=()=>{clearTimeout(timer);timer=setTimeout(fit,60)};
+ new MutationObserver(soon).observe(document.documentElement,{childList:true,subtree:true});addEventListener('click',soon,true);addEventListener('resize',soon);soon()})();
 /* รายการตามแถวในใบสลีป */
 function SLIP_ITEMS(){return{1:['ค่าล่วงเวลา 1 เท่า','ค่าล่วงเวลา 1.5เท่า','ค่าล่วงเวลา 2 เท่า','ค่าล่วงเวลาอื่นๆ','ค่าครองชีพ','ค่าประจำตำแหน่ง','ค่าอาหาร','เบี้ยขยัน'],'-1':['หักมาสาย','หักขาดงาน','หักลาป่วย','หักลากิจ','หักลาอื่นๆ','เบิกล่วงหน้า','หักประกันแรกเข้า','หักเงินกู้','หักกองทุนสำรองเลี้ยงชีพ','หักสมทบประกันสังคม','หักภาษี','ค่าโทรศัพท์รายเดือน']}}
 function slipOpts(s){return SLIP_ITEMS()[s].map(v=>`<option value="${v}">${v}</option>`).join('')+'<option value="">อื่น ๆ (พิมพ์เอง)</option>'}
@@ -3269,6 +3285,7 @@ function start(){
   const bar=el('tcSigned');
   if(!el('tcPwBtn'))bar.insertAdjacentHTML('beforeend','<span class="tc-bar-btns"><button id="tcPushBtn" type="button">🔔 แจ้งเตือนมือถือ</button><button id="tcPwBtn" type="button">เปลี่ยนรหัสผ่าน</button><button id="tcOut" type="button">ออกจากระบบ</button></span>');
   if(role==='owner'&&!el('tcBkBtn')){el('tcOut').insertAdjacentHTML('beforebegin','<button id="tcBkBtn" type="button">💾 สำรองข้อมูล</button>');el('tcBkBtn').onclick=tcBackup}
+  if(role!=='employee'&&!el('tcRefBtn')){el('tcPwBtn').insertAdjacentHTML('beforebegin','<button id="tcRefBtn" type="button">⟳ รีเฟรช</button>');el('tcRefBtn').onclick=function(){this.disabled=true;this.textContent='กำลังโหลด…';window.__tcSync&&window.__tcSync();setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()),800)}}
   (function(){const nav=el('adminTabs');if(!nav||el('tcMiniBtn'))return;const mainEl=nav.parentElement;
     const apply=m=>{mainEl.classList.toggle('tc-mini',m);const b=el('tcMiniBtn');b.textContent=m?'»':'«  ย่อเมนู';b.title=m?'ขยายเมนู':'ย่อเมนู';b.setAttribute('aria-pressed',String(m))};
     nav.insertAdjacentHTML('afterbegin','<button type="button" id="tcMiniBtn"></button>');
