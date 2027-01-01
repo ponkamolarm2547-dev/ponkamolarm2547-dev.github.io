@@ -1839,6 +1839,7 @@ function evUpcoming(list,from,to){return list.flatMap(e=>evDates(e,from,to).map(
 function evRow(x,edit){const e=x.e,p=(e.people||[]);
  return `<div class="ev-row"><div class="ev-date"><b>${+x.d.slice(8)}</b><small>${new Date(x.d+'T12:00:00').toLocaleDateString('th-TH',{month:'short'})}</small></div><div class="ev-main"><h3>${escape(e.title)}${evRepeat[e.repeat]?`<em>${evRepeat[e.repeat]}</em>`:''}</h3>${e.note?`<p>${escape(e.note)}</p>`:''}${edit?`<div class="ev-who">${p.length?p.map(i=>`<span>${escape(evWhoName(i))}</span>`).join(''):'<span>เฉพาะแอดมิน</span>'}</div>`:''}</div>${edit?`<button type="button" data-evedit="${escape(e.id)}">แก้ไข</button>`:''}</div>`}
 window.tcEvPanel=function(m){
+ window.tcTaxSeed?.();
  const host=document.getElementById('jobList')?.closest('.panel');if(!host)return;
  let box=document.getElementById('evPanel');if(!box){box=document.createElement('div');box.id='evPanel';box.className='panel';host.parentNode.insertBefore(box,host)}
  const last=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),from=jobFilter||m+'-01',to=jobFilter||m+'-'+String(last).padStart(2,'0'),L=evUpcoming(evVisible(),from,to);
@@ -2240,7 +2241,25 @@ async function txClick(e){const s=e.target.closest('summary');if(s){const id=s.p
  if(a==='cert')return txCert(+v);
  if(a==='filed'){const marks=Object.assign({},txFiled()),k=TX.month+'|'+v;if(marks[k])delete marks[k];else marks[k]=today();
   try{await tcAcctSave('taxfiled',{marks})}catch(err){return tcAlert('บันทึกไม่สำเร็จ: '+(err.message||err))}txDraw()}}
+/* ลงกำหนดยื่นภาษีในปฏิทินครั้งเดียว (เห็นเฉพาะแอดมินและบัญชี/ธุรการ) ใช้วันตามกฎหมาย (กระดาษ) ซึ่งเป็นวันที่เร็วสุด */
+const TX_CAL=[
+ ['tax-wht','ยื่น ภ.ง.ด.1 / 3 / 53 (หัก ณ ที่จ่าย)','2027-01-07','month','วันที่ 7 คือกำหนดยื่นกระดาษ เดือน ม.ค. 2570 ยื่นออนไลน์ได้ถึง 15 ม.ค.'],
+ ['tax-sso','ส่งเงินประกันสังคม สปส.1-10','2027-01-15','month',''],
+ ['tax-vat','ยื่น ภ.พ.30 (VAT)','2027-01-15','month','วันที่ 15 คือกำหนดยื่นกระดาษ เดือน ม.ค. 2570 ยื่นออนไลน์ได้ถึง 25 ม.ค.'],
+ ['tax-pnd1k','ยื่น ภ.ง.ด.1ก (สรุปเงินเดือนปีก่อน)','2027-02-28','year',''],
+ ['tax-pnd50','ยื่น ภ.ง.ด.50 ภาษีประจำปี','2027-05-30','year','150 วันหลังปิดรอบบัญชี ธ.ค.'],
+ ['tax-pnd51','ยื่น ภ.ง.ด.51 ภาษีกลางปี','2027-08-31','year','']];
+let txTimer=0;
+window.tcTaxSeed=function(){
+ if(txTimer||!staff()||acAll().taxcal)return;
+ /* รอให้ข้อมูลจากเซิร์ฟเวอร์โหลดก่อน ไม่งั้นรายการที่เติมจะถูกทับ */
+ txTimer=setTimeout(async()=>{txTimer=0;const state=window.__tc.state;
+  if(!window.__ACCT||!(state.workers||[]).length||acAll().taxcal)return;
+  state.events=state.events||[];const add=TX_CAL.filter(([id])=>!state.events.some(e=>e.id===id));
+  if(add.length){for(const [id,title,date,repeat,note] of add)state.events.push({id,title,date,repeat,note,lead:3,people:['office']});update('ลงกำหนดยื่นภาษีในปฏิทินแล้ว');return window.tcTaxSeed()}
+  try{await tcAcctSave('taxcal',{at:today()})}catch(e){}},1500)};
 function taxMount(host){
+ window.tcTaxSeed();
  if(!TX.root){TX.root=document.createElement('div');TX.root.className='tx';TX.month=txPrevMonth();TX.root.addEventListener('click',txClick);TX.root.addEventListener('change',e=>{if(e.target.hasAttribute('data-tx-month')&&e.target.value){TX.month=e.target.value;txDraw()}})}
  if(TX.root.parentNode!==host){host.innerHTML='';host.appendChild(TX.root)}else if(TX.root.contains(document.activeElement)&&document.activeElement.tagName==='INPUT')return;
  txDraw()}
