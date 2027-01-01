@@ -2390,6 +2390,12 @@ p{color:var(--sub)}.gold,.stats b{color:var(--gold)}.dots i.on{background:var(--
 .gf[data-t=cny] .sky,.gf[data-t=sk] .sky{display:none}
 .gf[data-t=sp]{--page:#e9fbf4;--ink:#0b4a3a;--gold:#ffdd7a;--c1:#1fb593;--c2:#0d6e59;--c3:#06352c;--sub:#d6fff1;--env:#fff7e0;--env2:#f3d98f;--flap:#fbe7ae;--card:#fffaf0;--shirt:#ff8f6b}
 .gf[data-t=sp] .sky{display:none}.gf[data-t=sp] .seal{background:radial-gradient(circle at 35% 30%,#ff9a8a,#d8485a);color:#fff}
+/* เต็มจอ: พื้นหลังเต็มหน้าเว็บ เนื้อหาอยู่กลาง */
+.stage{width:100vw;width:100dvw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+.dots{left:max(18px,calc(50% - 280px));right:max(18px,calc(50% - 280px));top:calc(16px + env(safe-area-inset-top,0px))}
+.nav{left:max(18px,calc(50% - 280px));right:max(18px,calc(50% - 280px));bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.scene{padding:0 max(24px,calc(50% - 240px))}
+@media (min-width:800px) and (min-height:760px){.scene{zoom:1.25}}
 .deco .balloon{bottom:-120px;width:32px;height:40px;border-radius:50%;opacity:.85;animation:bubble linear infinite}.deco .balloon:after{content:"";position:absolute;left:15px;top:40px;width:1.5px;height:44px;background:rgba(255,255,255,.55)}
 .gf[data-t=ny] .seal{background:radial-gradient(circle at 35% 30%,#8a5fd6,#2a1668);color:#ffd978}
 
