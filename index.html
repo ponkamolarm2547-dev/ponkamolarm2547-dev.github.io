@@ -901,6 +901,8 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .by-prog{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:12px;background:#f5f8ff;border:1px solid #d4dfed}.by-prog>div{flex:1}.by-prog span{display:block;height:8px;border-radius:8px;background:#e1edff;overflow:hidden;margin-top:6px}.by-prog em{display:block;height:100%;background:#1e4799;transition:width .3s}
 @media(max-width:700px){.by-load{height:72px}}
 @media(prefers-reduced-motion:reduce){.by-load i,.by-prog>i,.by-bar span{animation-duration:3s}}
+.by-body.has{grid-template-columns:220px minmax(0,1fr)}.by-body.has button.by-shot{height:290px;border-style:solid;background:#fff}.by-body.has .by-shot img{width:100%;height:288px;object-fit:contain}.by-body.has .by-load{height:290px}
+@media(max-width:700px){.by-body.has{grid-template-columns:1fr}.by-body.has button.by-shot{height:260px}.by-body.has .by-shot img{height:258px}.by-body.has .by-load{height:120px}}
 .tx{color:#102e58;min-width:0}.tx button{font-weight:700;border:1px solid #c9d6ec;background:#fff;color:#1e4799;border-radius:10px;padding:8px 14px;min-height:0}
 .tx-hero{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:18px 20px;border-radius:16px;background:linear-gradient(120deg,#102e58,#1e4799);color:#fff}.tx-hero h2{margin:0;font-size:21px;color:#fff}.tx-hero p{margin:3px 0 0;color:#c9dcff;font-size:13px}.tx-hero input{width:auto;margin:0 0 0 auto}.tx-next{background:rgba(255,255,255,.12);border-radius:12px;padding:8px 14px}.tx-next b{display:block;font-size:18px}
 .tx-tabs{display:flex;flex-wrap:wrap;gap:6px;background:#fff;border:1px solid #d4dfed;border-radius:14px;padding:6px;margin:12px 0}.tx .tx-tabs button{flex:1;border:0;color:#475569;white-space:nowrap}.tx .tx-tabs button.on{background:#1e4799;color:#fff}
@@ -2052,7 +2054,7 @@ function tcEmpMap(on){
 /* เอกสารซื้อ: บัญชีกรอกบิลเป็นชุด 1 บิลต่อแถว ถ่ายรูปให้ AI ช่วยอ่าน (ช่วงทดลองไม่เก็บรูป) */
 const BY_T=[['full','ใบกำกับเต็มรูป'],['abb','ใบกำกับอย่างย่อ'],['cash','บิลเงินสด'],['novat','ใบเสร็จไม่มี VAT']];
 const BY_C=[['parts','อะไหล่/วัสดุ'],['fuel','น้ำมัน'],['service','จ้างช่วง/บริการ'],['rent','ค่าเช่า'],['other','อื่นๆ']];
-const BUY={root:null,cur:null,dirty:false,img:{},busy:{},wait:{},read:{},prog:null,month:''};
+const BUY={root:null,cur:null,dirty:false,img:{},prev:{},busy:{},wait:{},read:{},prog:null,month:''};
 const byAll=()=>(window.__tc.state.purchases||[]);
 const byNum=v=>+v||0,byBaht=v=>v.toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const byVat=r=>r.t!=='full'?0:(byNum(r.v)||Math.round(byNum(r.a)*700/107)/100);
@@ -2079,7 +2081,7 @@ function byRowHtml(r,i){const f=(k,label,span,attr)=>`<label class="by-f s${span
  const sel=(k,label,span,list)=>`<label class="by-f s${span}"><span>${label}</span><select data-k="${k}">${byOpt(list,r[k])}</select></label>`,img=BUY.img[r.k];
  const busy=BUY.busy[r.k],queued=BUY.wait[r.k],done=BUY.read[r.k];
  return `<div class="by-row${r.ok?' ok':''}${busy?' reading':''}" data-i="${i}"><div class="by-top"><b><i>${i+1}</i>${escape(r.no||'บิลใหม่')}</b><button type="button" data-by="del" aria-label="ลบบิลที่ ${i+1}">ลบ</button></div>
- ${busy?'<div class="by-bar"><span></span></div>':done?`<p class="by-state ${done}" role="status">${done==='ok'?'✓ อ่านเสร็จแล้ว ตรวจตัวเลขแล้วกดถูกต้อง':'อ่านไม่สำเร็จ กรอกเองหรือกด "อ่านใหม่"'}</p>`:''}<div class="by-body"><div class="by-photo">${busy||queued?`<div class="by-load" role="status">${busy?'<i></i><b>กำลังอ่าน</b>':'<b>รอคิว</b>'}</div>`:img?`<button type="button" class="by-shot" data-by="view" aria-label="ดูบิล">${byIsPdf(img)?'<b>📄</b>ไฟล์ PDF':`<img src="${img}" alt="">`}</button><button type="button" data-by="read">อ่านใหม่</button>`:'<button type="button" class="by-shot" data-by="shot"><b>📷</b>ถ่าย / แนบไฟล์</button>'}</div>
+ ${busy?'<div class="by-bar"><span></span></div>':done?`<p class="by-state ${done}" role="status">${done==='ok'?'✓ อ่านเสร็จแล้ว ตรวจตัวเลขแล้วกดถูกต้อง':'อ่านไม่สำเร็จ กรอกเองหรือกด "อ่านใหม่"'}</p>`:''}<div class="by-body${img?' has':''}"><div class="by-photo">${busy||queued?`<div class="by-load" role="status">${busy?'<i></i><b>กำลังอ่าน</b>':'<b>รอคิว</b>'}</div>`:img?`<button type="button" class="by-shot" data-by="view" aria-label="ดูภาพบิลขนาดใหญ่">${BUY.prev[r.k]?`<img src="${BUY.prev[r.k]}" alt="ภาพบิล">`:byIsPdf(img)?'<b>📄</b>ไฟล์ PDF':`<img src="${img}" alt="ภาพบิล">`}</button><button type="button" data-by="read">อ่านใหม่</button>`:'<button type="button" class="by-shot" data-by="shot"><b>📷</b>ถ่าย / แนบไฟล์</button>'}</div>
  <div class="by-grid">${f('s','ร้าน',6,'list="byShops"')}${f('a','ยอดรวม (บาท)',3,'type="number" min="0" step="any" inputmode="decimal" class="by-money"')}${sel('t','ประเภทบิล',3,BY_T)}
  ${r.t==='full'?f('d','วันที่ในบิล',4,'type="date"')+f('n','เลขที่บิล',4)+sel('c','หมวด',4,BY_C):sel('c','หมวด',6,BY_C)}</div></div>
  <details class="by-det"${r.open?' open':''}><summary>รายละเอียดอื่น</summary><div class="by-grid">${r.t==='full'?'':f('d','วันที่ในบิล',6,'type="date"')+f('n','เลขที่บิล',6)}
@@ -2105,10 +2107,17 @@ function byDraw(){if(!BUY.root)return;const c=BUY.cur,names=(window.__tc.state.w
  byLive()}
 const byIsPdf=u=>String(u).startsWith('data:application/pdf');
 const byDataUrl=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+/* ภาพหน้าแรกของ PDF (โหลดตัวอ่าน PDF เฉพาะตอนมีไฟล์) */
+const BY_PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/';
+async function byPdfShot(url){const lib=await import(BY_PDFJS+'build/pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc=BY_PDFJS+'build/pdf.worker.min.mjs';
+ const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
+ const doc=await lib.getDocument({data:bytes,isEvalSupported:false,cMapUrl:BY_PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:BY_PDFJS+'standard_fonts/'}).promise;
+ const page=await doc.getPage(1),v=page.getViewport({scale:900/page.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+ await page.render({canvasContext:c.getContext('2d'),viewport:v}).promise;doc.destroy();return c.toDataURL('image/jpeg',.85)}
 /* ย่อรูปก่อนส่ง ส่วน PDF ส่งทั้งไฟล์ */
 async function byShrink(file){if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){if(file.size>4e6)throw new Error('big');return (await byDataUrl(file)).replace(/^data:[^;,]*/,'data:application/pdf')}const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
 async function byRead(r){if(!BUY.img[r.k]||BUY.busy[r.k]||r.ok)return;BUY.busy[r.k]=true;delete BUY.wait[r.k];delete BUY.read[r.k];byDraw();
- try{const res=await window.tcPost('tc-bill',{image:BUY.img[r.k].split(',')[1],mime:byIsPdf(BUY.img[r.k])?'application/pdf':'image/jpeg'});
+ try{const res=await Promise.race([new Promise((_,no)=>setTimeout(()=>no(new Error('อ่านนานเกิน 1 นาที กด "อ่านใหม่" หรือกรอกเอง')),60000)),window.tcPost('tc-bill',{image:BUY.img[r.k].split(',')[1],mime:byIsPdf(BUY.img[r.k])?'application/pdf':'image/jpeg'})]);
   const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||'ตัวอ่านบิลยังไม่พร้อม ('+res.status+')');
   if(/^\d{4}-\d{2}-\d{2}$/.test(j.date||''))r.d=j.date;
   r.s=String(j.shop||r.s).slice(0,120);r.tax=byTax(j.sellerTaxId)||r.tax;r.br=String(j.branch||r.br).slice(0,60);r.n=String(j.billNo||r.n).slice(0,40);
@@ -2118,7 +2127,7 @@ async function byRead(r){if(!BUY.img[r.k]||BUY.busy[r.k]||r.ok)return;BUY.busy[r
  delete BUY.busy[r.k];byDraw()}
 async function byFiles(files,at){const c=BUY.cur,rows=[];
  for(const file of files){let url;try{url=await byShrink(file)}catch(e){window.tcToast(e.message==='big'?'ไฟล์ใหญ่เกิน 4 MB: '+file.name:'เปิดไฟล์ไม่ได้: '+file.name);continue}
-  let r=at!=null?c.rows[at]:c.rows.find(x=>!BUY.img[x.k]&&!x.s&&!byNum(x.a));if(!r){r=byNewRow();c.rows.push(r)}BUY.img[r.k]=url;rows.push(r)}
+  let r=at!=null?c.rows[at]:c.rows.find(x=>!BUY.img[x.k]&&!x.s&&!byNum(x.a));if(!r){r=byNewRow();c.rows.push(r)}BUY.img[r.k]=url;delete BUY.prev[r.k];rows.push(r);if(byIsPdf(url))byPdfShot(url).then(p=>{if(BUY.img[r.k]===url){BUY.prev[r.k]=p;byDraw()}}).catch(()=>{})}
  for(const r of rows){BUY.wait[r.k]=true;delete BUY.read[r.k]}
  if(!rows.length)return byDraw();
  const batch=BUY.prog={done:0,total:rows.length};byDraw();
@@ -2145,7 +2154,7 @@ function byClick(e){const b=e.target.closest('[data-by]');if(!b)return;const a=b
  if(a==='read')return byRead(c.rows[i]);
  if(a==='ok'){const r=c.rows[i];if(!r.ok&&(!r.s||!byNum(r.a)))return window.tcToast('กรอกร้านและยอดรวมก่อนติ๊กถูกต้อง');r.ok=true;BUY.dirty=true;return byDraw()}
  if(a==='edit'){c.rows[i].ok=false;BUY.dirty=true;byDraw();BUY.root.querySelector(`.by-row[data-i="${i}"] [data-k="s"]`).focus();return}
- if(a==='view'){let d=document.getElementById('byDialog');if(!d){d=document.createElement('dialog');d.id='byDialog';document.getElementById('tcDemo').appendChild(d)}const u=BUY.img[c.rows[i].k];d.innerHTML=(byIsPdf(u)?'<p><a target="_blank" rel="noopener">เปิดไฟล์ PDF</a></p>':`<img src="${u}" alt="รูปบิล">`)+'<button type="button">ปิด</button>';if(byIsPdf(u))fetch(u).then(x=>x.blob()).then(x=>d.querySelector('a').href=URL.createObjectURL(x));d.querySelector('button').onclick=()=>d.close();d.showModal();return}
+ if(a==='view'){let d=document.getElementById('byDialog');if(!d){d=document.createElement('dialog');d.id='byDialog';document.getElementById('tcDemo').appendChild(d)}const u=BUY.img[c.rows[i].k],pv=BUY.prev[c.rows[i].k];d.innerHTML=(byIsPdf(u)?(pv?`<img src="${pv}" alt="หน้าแรกของบิล">`:'')+'<p><a target="_blank" rel="noopener">เปิดไฟล์ PDF ทั้งไฟล์</a></p>':`<img src="${u}" alt="รูปบิล">`)+'<button type="button">ปิด</button>';if(byIsPdf(u))fetch(u).then(x=>x.blob()).then(x=>d.querySelector('a').href=URL.createObjectURL(x));d.querySelector('button').onclick=()=>d.close();d.showModal();return}
  if(a==='save')return bySave();
  if(a==='new'){if(BUY.dirty&&!tcAsk(b,'ชุดนี้ยังไม่ได้บันทึก เริ่มชุดใหม่เลยไหม'))return;byNewSet();return byDraw()}
  if(a==='open'){if(BUY.dirty&&!tcAsk(b,'ชุดนี้ยังไม่ได้บันทึก เปิดชุดอื่นเลยไหม'))return;BUY.cur=JSON.parse(JSON.stringify(byAll().find(s=>s.id===b.dataset.v)));BUY.cur.rows.forEach(r=>r.k=r.k||uid());BUY.dirty=false;byDraw();BUY.root.scrollIntoView();return}
