@@ -940,6 +940,7 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .gfa-h ul,.gf-mine{list-style:none;margin:0;padding:0}.gfa-h ul{background:#f5f8ff;border-radius:10px;padding:2px 12px;margin-bottom:8px}.gfa-h li,.gf-mine li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #e1edff}.gfa-h li:first-child,.gf-mine li:first-child{border-top:0}.gfa-h li b,.gf-mine li b{white-space:nowrap}
 
 .gf-env.done{position:relative;overflow:hidden}.gf-env .gf-got{position:absolute;top:24px;right:-44px;width:170px;transform:rotate(38deg);background:linear-gradient(90deg,#f7dd8f,#e0b54a,#f7dd8f);color:#3a2a05;font-size:14px;font-weight:700;line-height:30px;box-shadow:0 3px 8px rgba(0,0,0,.35);pointer-events:none}
+.gfa-try{display:grid;gap:8px;margin:14px 0}.gfa-try>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gfa-try button{border:1px solid #d4dfed;background:#f5f8ff;color:#102e58;border-radius:12px;padding:11px 4px;font-weight:600}.gfa-try small{color:#5b6b85}@media(max-width:560px){.gfa-try>div{grid-template-columns:repeat(2,1fr)}}
 </style></head>
 <body>
 <section id="tcAuth"><div class="auth-card"><div class="auth-brand"><h1>TEAM CHANG</h1><p>ระบบบริหารจัดการทีมช่าง</p></div><div class="auth-body" id="tcGate"><p>กำลังโหลดข้อมูล…</p></div></div></section>
@@ -2420,7 +2421,7 @@ function giftPlay(g){
  const list=['env','work',...(g.days||g.sites?['road']:[]),'wish','q0','q1','q2','gift','money'],N=list.length;
  /* คำถามถามตัวเอง: ไม่บันทึก ไม่ส่งให้ใคร ไม่มีผลกับยอด */
  const QS=[['คิดว่าตัวเองเต็มที่กับงานแค่ไหน',['💯 เต็มร้อย','🔥 เกือบเต็ม','🙂 กลาง ๆ','🌱 ยังไปได้อีก']],['คิดว่าตัวเองมีข้อเสียอะไรที่อยากปรับ',null],['ช่วยเหลือเพื่อนในทีมบ่อยแค่ไหน',['🤝 ช่วยตลอด','💪 บ่อย','🙂 บางครั้ง','🌱 ยังน้อย']]],ans=[];
- const games=['box','egg','scratch','wheel'],game=games.includes(window.__gfGame)?window.__gfGame:games[Math.floor(Math.random()*games.length)];
+ const games=['box','egg','scratch','wheel'],game=games.includes(g.game||window.__gfGame)?g.game||window.__gfGame:games[Math.floor(Math.random()*games.length)];
  const HINT={box:['เปิดกล่อง','แตะกล่องเพื่อเปิด'],egg:['หยิบให้เลย','เลือกหยิบไข่ในบ่อ 1 ฟอง'],scratch:['ขูดให้เลย','ใช้นิ้วขูดบนการ์ด'],wheel:['หมุนวงล้อ','แตะวงล้อ หมุนทีละหลักจากหลักหน่วย']};
  let rolled=false;
  let step=0,busy=false;
@@ -2576,6 +2577,7 @@ function gfDraw(){const c=GF.cur,e=gfOcc()[c.occ],W=gfWorkers(c),n=W.filter(w=>N
  <div class="gfa-card"><div class="gfa-all"><h3>ยอดโบนัสรายคน (บาท)</h3><label>ใส่เท่ากันทุกคน<input type="number" min="0" step="1" inputmode="numeric" data-gf-all></label></div>
   <div class="gfa-rows">${W.map(w=>`<label class="gfa-row"><span>${escape(w.nickname||w.name)}</span><input type="number" min="0" step="1" inputmode="numeric" data-gf-w="${escape(w.id)}" value="${escape(String(c.amounts[w.id]??''))}" placeholder="ไม่ส่ง"></label>`).join('')||'<div class="empty">ยังไม่มีรายชื่อช่าง</div>'}</div>
   <p class="gfa-sum">รวม <b>${gfBaht(gfTotal(c))}</b> บาท · <span>${n}</span> คน</p></div>
+ <div class="gfa-try"><b>ลองเล่นหน้าเฉลย</b><div>${[['box','🎁 กล่อง'],['egg','🥚 บ่อไข่'],['scratch','✨ ขูดการ์ด'],['wheel','🎡 วงล้อ']].map(([k,l])=>`<button type="button" data-gfa="preview" data-game="${k}">${l}</button>`).join('')}</div><small>ลองได้เลย ไม่ส่งถึงพนักงาน</small></div>
  <div class="gfa-acts"><button type="button" data-gfa="preview">ดูตัวอย่าง</button>${c.sentAt?'<button type="button" data-gfa="unsend">ดึงซองกลับ</button>':'<button type="button" data-gfa="save">บันทึกร่าง</button>'}<button type="button" class="primary" data-gfa="send">${c.sentAt?'บันทึกและส่งใหม่':'ส่งซอง'}</button></div>
  ${hist.length?`<div class="gfa-card"><h3>ซองที่ทำไว้</h3>${hist.map(s=>`<div class="gfa-old${s.id===c.id?' on':''}"><button type="button" data-gfa="open" data-v="${escape(s.id)}"><b>${escape(gfTitle({...s,year:s.pay?gfYear(s.occ,s.pay):''}))}</b><small>${s.sentAt?'✓ ส่งแล้ว':'ร่าง'} · ${gfBaht(gfTotal(s))} บาท</small></button><button type="button" data-gfa="drop" data-v="${escape(s.id)}">ลบ</button></div>`).join('')}</div>`:''}`}
 function gfStore(send){const c=GF.cur,W=gfWorkers(c),paid=W.filter(w=>Number(c.amounts[w.id])>0);
@@ -2593,8 +2595,8 @@ function gfClick(ev){const b=ev.target.closest('[data-gfa]');if(!b)return;const 
  if(a==='new'){if(GF.dirty&&!tcAsk(b,'ยังไม่ได้บันทึก เริ่มใหม่เลยไหม'))return;GF.cur=gfNewSet();GF.dirty=false;return gfDraw()}
  if(a==='open'){if(GF.dirty&&!tcAsk(b,'ยังไม่ได้บันทึก เปิดชุดอื่นเลยไหม'))return;GF.cur=JSON.parse(JSON.stringify(gfSets().find(s=>s.id===b.dataset.v)));GF.dirty=false;return gfDraw()}
  if(a==='drop'){if(!tcAsk(b,'ลบซองและประวัติชุดนี้?'))return;state.gifts=gfSets().filter(s=>s.id!==b.dataset.v);if(c.id===b.dataset.v){GF.cur=gfNewSet();GF.dirty=false}update('ลบแล้ว');return gfDraw()}
- if(a==='preview'){const w=gfWorkers(c).find(x=>Number(c.amounts[x.id])>0)||gfWorkers(c)[0];if(!w)return;const pay=c.pay||today();
-  return giftPlay({occ:c.occ,title:c.title,year:gfYear(c.occ,pay),pay:c.pay,msg:c.msg,amt:c.amounts[w.id]||1000,name:w.nickname||w.name,...gfStat(w.id)})}
+ if(a==='preview'){const w=gfWorkers(c).find(x=>Number(c.amounts[x.id])>0)||gfWorkers(c)[0]||{id:'',name:'ตัวอย่าง'};const pay=c.pay||today();
+  return giftPlay({game:b.dataset.game,occ:c.occ,title:c.title,year:gfYear(c.occ,pay),pay:c.pay,msg:c.msg,amt:c.amounts[w.id]||1000,name:w.nickname||w.name,...gfStat(w.id)})}
  if(a==='save')return gfStore(false);
  if(a==='send'){const n=gfWorkers(c).filter(w=>Number(c.amounts[w.id])>0).length;if(n&&!tcAsk(b,'ส่งซองให้ '+n+' คน?'))return;return gfStore(true)}
  if(a==='unsend'){if(!tcAsk(b,'ดึงซองกลับ?'))return;c.sentAt='';return gfStore(false)}}
