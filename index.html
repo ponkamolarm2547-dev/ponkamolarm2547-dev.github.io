@@ -923,7 +923,7 @@ g.mp-dot{outline:none}.mp-dot circle{stroke:#fff;stroke-width:.4;vector-effect:n
 .gfa-occ{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.gfa-occ button{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid #d4dfed;border-radius:14px;background:#fff;padding:12px 4px;font-weight:700;color:#102e58}.gfa-occ i{font-style:normal;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:20px}
 .gfa-occ .cny i,.gf-env.cny,.gf-banner.cny{background:linear-gradient(140deg,#e0333f,#8e0c1a)}.gfa-occ .sk i,.gf-env.sk,.gf-banner.sk{background:linear-gradient(140deg,#16b7d0,#05618a)}.gfa-occ .ny i,.gf-env.ny,.gf-banner.ny{background:linear-gradient(140deg,#5b2f9e,#160c45)}
 .gfa-occ button.on{border-color:#1e4799;background:#eef4ff}
-.gfa-grid{display:grid;grid-template-columns:200px 1fr;gap:10px}.gfa-grid label,.gfa-all label{display:block;font-size:12.5px;font-weight:700;color:#53698a;margin:0}.gfa-grid input,.gfa-all input{width:100%;margin-top:4px}
+.gfa-grid{display:grid;grid-template-columns:1fr;gap:10px}.gfa-grid label,.gfa-all label{display:block;font-size:12.5px;font-weight:700;color:#53698a;margin:0}.gfa-grid input,.gfa-all input{width:100%;margin-top:4px}
 .gfa-all{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;flex-wrap:wrap}.gfa-all label{width:170px}
 .gfa-rows{margin-top:10px}.gfa-row{display:grid;grid-template-columns:1fr 150px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #edf1f8;margin:0}.gfa-row input{text-align:right;margin:0}
 .gfa-sum{text-align:right;color:#102e58;margin:10px 0 0}.gfa-sum b{font-size:24px}
@@ -2434,14 +2434,13 @@ function deco(){const at=(i,a,b)=>(i*a)%b;
  return [[8,60,'#ffd978',0],[250,30,'#ff7ad9',.9],[270,420,'#7fe7ff',1.7],[-14,380,'#b99bff',2.2]].map(([x,y,c,d])=>`<span class="boom" style="left:${x}px;top:${y}px;--c:${c};animation-delay:-${d}s"></span>`).join('')
   +Array.from({length:14},(_,i)=>`<span class="fall" style="left:${at(i,53,100)}%;width:7px;height:12px;border-radius:2px;background:${['#ffd978','#ff7ad9','#7fe7ff','#fff'][i%4]};animation-duration:${6+i%5}s;animation-delay:-${at(i,11,8)}s"></span>`).join('')}
  $('.deco').innerHTML=deco();
- const pay=g.pay?'จ่ายวันที่ '+fmtDate(g.pay):'จ่ายวันที่บริษัทกำหนด';
  function scene(k){return {
   env:`<button type="button" class="envwrap" data-open aria-label="เปิดซอง"><span class="back"></span><span class="letter">ถึง ${name}<br><small>จากบริษัท</small></span><span class="front"></span><span class="flap"></span><span class="seal">${e.mark}</span></button><h1>${e.title} ${escape(String(g.year||''))}</h1><p>มีซองหนึ่งรอคุณอยู่<br>แตะตราเพื่อเปิด</p>`,
   work:`${ART.work}<h1>${name}<br>จำวันที่ร้อน ๆ ได้ไหม</h1><p>หลายร้านเย็นสบายได้ เพราะมีคุณปีนขึ้นไปดูแล</p>`,
   road:`${ART.road}<h1>คุณเดินทางมาไกลมาก</h1><div class="stats">${g.days?`<div><b data-n="${Number(g.days)||0}">0</b>แรงที่ลงงาน</div>`:''}${g.sites?`<div><b data-n="${Number(g.sites)||0}">0</b>สาขาที่ไป</div>`:''}</div>`,
   wish:`${ART[ev]}<h1 class="gold">${lines(e.wish)}</h1><p>${lines(g.msg||e.msg)}</p>`,
   gift:`<h1>บริษัทมีของจะให้</h1><button type="button" class="gift" data-gift aria-label="เปิดกล่องของขวัญ">${ART.gift}</button><p>แตะกล่องเพื่อเปิด</p>`,
-  money:`<h1>โบนัสของคุณ</h1><div class="amount"><p>ได้รับ</p><div class="sum odo" role="img" aria-label="โบนัส" data-odo="${amt}"></div><p>บาท · ${escape(pay)}</p></div><p>ขอบคุณที่ทำงานด้วยกันนะครับ</p>`}[k]}
+  money:`<h1>โบนัสของคุณ</h1><div class="amount"><p>ได้รับ</p><div class="sum odo" role="img" aria-label="โบนัส" data-odo="${amt}"></div></div><p>ขอบคุณที่ทำงานด้วยกันนะครับ</p>`}[k]}
  function draw(){busy=false;const k=list[step];
   $('.dots').innerHTML=list.map((_,i)=>`<i class="${i<=step?'on':''}"></i>`).join('');
   const s=document.createElement('div');s.className='scene';s.innerHTML=scene(k);$('.scene').replaceWith(s);
@@ -2484,15 +2483,16 @@ function gfDraw(){const c=GF.cur,e=gfOcc()[c.occ],W=gfWorkers(c),n=W.filter(w=>N
  const hist=gfSets().slice().sort((a,b)=>String(b.pay).localeCompare(String(a.pay)));
  GF.root.innerHTML=`<div class="gfa-hero"><div><h2>ซองโบนัส</h2><p>พนักงานเห็นเฉพาะซองของตัวเอง หลังกดส่งแล้วเท่านั้น</p></div><button type="button" data-gfa="new">+ ซองชุดใหม่</button></div>
  <div class="gfa-card"><div class="gfa-occ">${Object.entries(gfOcc()).map(([k,v])=>`<button type="button" data-gfa="occ" data-v="${k}" class="${k} ${k===c.occ?'on':''}"><i>${v.mark}</i>${v.tab}</button>`).join('')}</div>
-  <div class="gfa-grid"><label>วันจ่าย *<input type="date" data-gf="pay" value="${escape(c.pay)}"></label><label>ข้อความถึงพนักงาน<input data-gf="msg" maxlength="160" value="${escape(c.msg)}" placeholder="${escape(e.msg)}"></label></div></div>
+  <div class="gfa-grid"><label>ข้อความถึงพนักงาน<input data-gf="msg" maxlength="160" value="${escape(c.msg)}" placeholder="${escape(e.msg)}"></label></div></div>
  <div class="gfa-card"><div class="gfa-all"><h3>ยอดโบนัสรายคน (บาท)</h3><label>ใส่เท่ากันทุกคน<input type="number" min="0" step="1" inputmode="numeric" data-gf-all></label></div>
   <div class="gfa-rows">${W.map(w=>`<label class="gfa-row"><span>${escape(w.nickname||w.name)}</span><input type="number" min="0" step="1" inputmode="numeric" data-gf-w="${escape(w.id)}" value="${escape(String(c.amounts[w.id]??''))}" placeholder="ไม่ส่ง"></label>`).join('')||'<div class="empty">ยังไม่มีรายชื่อช่าง</div>'}</div>
   <p class="gfa-sum">รวม <b>${gfBaht(gfTotal(c))}</b> บาท · <span>${n}</span> คน</p></div>
  <div class="gfa-acts"><button type="button" data-gfa="preview">ดูตัวอย่าง</button>${c.sentAt?'<button type="button" data-gfa="unsend">ดึงซองกลับ</button>':'<button type="button" data-gfa="save">บันทึกร่าง</button>'}<button type="button" class="primary" data-gfa="send">${c.sentAt?'บันทึกและส่งใหม่':'ส่งซอง'}</button></div>
  ${hist.length?`<div class="gfa-card"><h3>ซองที่ทำไว้</h3>${hist.map(s=>`<div class="gfa-old${s.id===c.id?' on':''}"><button type="button" data-gfa="open" data-v="${escape(s.id)}"><b>${gfOcc()[s.occ]?.title||''} ${s.pay?gfYear(s.occ,s.pay):''}</b><small>${s.sentAt?'✓ ส่งแล้ว':'ร่าง'} · ${gfBaht(gfTotal(s))} บาท</small></button><button type="button" data-gfa="drop" data-v="${escape(s.id)}">ลบ</button></div>`).join('')}</div>`:''}`}
 function gfStore(send){const c=GF.cur,W=gfWorkers(c),paid=W.filter(w=>Number(c.amounts[w.id])>0);
- if(send){if(!c.pay)return tcAlert('กรุณาใส่วันจ่าย');if(!paid.length)return tcAlert('กรุณาใส่ยอดโบนัสอย่างน้อย 1 คน')}
+ if(send){if(!paid.length)return tcAlert('กรุณาใส่ยอดโบนัสอย่างน้อย 1 คน')}
  if(!c.id)c.id='g'+uid();
+ if(send&&!c.pay)c.pay=today();
  const old=gfSets().find(s=>s.id===c.id),told=old?.sentAt?Object.keys(old.amounts).filter(k=>Number(old.amounts[k])>0):[];
  if(send){c.sentAt=new Date().toISOString();c.stats=Object.fromEntries(paid.map(w=>[w.id,gfStat(w.id)]))}
  const copy=JSON.parse(JSON.stringify(c));if(old){copy._o=old._o;state.gifts=gfSets().map(s=>s.id===c.id?copy:s)}else state.gifts=[...gfSets(),copy];
@@ -2506,7 +2506,7 @@ function gfClick(ev){const b=ev.target.closest('[data-gfa]');if(!b)return;const 
  if(a==='preview'){const w=gfWorkers(c).find(x=>Number(c.amounts[x.id])>0)||gfWorkers(c)[0];if(!w)return;const pay=c.pay||today();
   return giftPlay({occ:c.occ,year:gfYear(c.occ,pay),pay:c.pay,msg:c.msg,amt:c.amounts[w.id]||1000,name:w.nickname||w.name,...gfStat(w.id)})}
  if(a==='save')return gfStore(false);
- if(a==='send'){const n=gfWorkers(c).filter(w=>Number(c.amounts[w.id])>0).length;if(c.pay&&n&&!tcAsk(b,'ส่งซองให้ '+n+' คน?'))return;return gfStore(true)}
+ if(a==='send'){const n=gfWorkers(c).filter(w=>Number(c.amounts[w.id])>0).length;if(n&&!tcAsk(b,'ส่งซองให้ '+n+' คน?'))return;return gfStore(true)}
  if(a==='unsend'){if(!tcAsk(b,'ดึงซองกลับ?'))return;c.sentAt='';return gfStore(false)}}
 function gfInput(ev){const t=ev.target,c=GF.cur;
  if(t.dataset.gf)c[t.dataset.gf]=t.value;
