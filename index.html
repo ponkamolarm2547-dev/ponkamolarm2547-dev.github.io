@@ -3093,9 +3093,11 @@ function xlWrapExtra(d,cpl){return (d.items||[]).reduce((s,i)=>s+Math.max(0,Math
 function acXl(d,preview){const co=acCo(),rc=d.type==='rc';
  const pages=rc?[['ต้นฉบับ / ORIGINAL','สำหรับลูกค้า',XL_PUR],['สำเนา / COPY','สำหรับบัญชี','#00B050']]:[['','']];
  const pn=rc?pages.map(p=>xlRcPanel(d,p[0],p[1],p[2])):[xlInvPanel(d,0),xlInvPanel(d,1),xlInvPanel(d,2)];
- const Z=Math.min(.86,733/pn[0].W,965/pn[0].H).toFixed(4);
+ const ios=!preview&&(/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1));
+ const Z=(ios?Math.min(600/pn[0].W,820/pn[0].H):Math.min(.86,733/pn[0].W,965/pn[0].H)).toFixed(4);
+ const pgx=p=>ios?`<div class="pgx" style="zoom:1;margin:0 auto;width:${Math.ceil(p.W*Z)}px;height:${Math.ceil((p.H+40)*Z)}px"><div style="width:${p.W}px;-webkit-transform:scale(${Z});transform:scale(${Z});-webkit-transform-origin:0 0;transform-origin:0 0">${p.html}</div></div>`:`<div class="pgx">${p.html}</div>`;
  return `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap"><title>${escape(d.no)}<\/title><style>@page{size:A4;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;background:#fff;color:#000;font-family:'Sarabun','Tahoma','Thonburi',sans-serif;font-size:11pt}
- .pgx{page-break-after:always;page-break-inside:avoid;overflow:hidden;zoom:${Z}}.pgx:last-child{page-break-after:auto}${preview?'body{padding:8mm 8mm 0}':''}table.xl{border-collapse:collapse;table-layout:fixed}table.xl td{padding:0 2px;white-space:nowrap;overflow:visible;vertical-align:middle;line-height:1.2;font-size:11pt}<\/style><\/head><body>${pn.map(p=>`<div class="pgx">${p.html}<\/div>`).join('')}<\/body><\/html>`}
+ .pgx{page-break-after:always;page-break-inside:avoid;overflow:hidden;zoom:${Z}}.pgx:last-child{page-break-after:auto}${preview?'body{padding:8mm 8mm 0}':''}table.xl{border-collapse:collapse;table-layout:fixed}table.xl td{padding:0 2px;white-space:nowrap;overflow:visible;vertical-align:middle;line-height:1.2;font-size:11pt}<\/style><\/head><body>${pn.map(pgx).join('')}<\/body><\/html>`}
 </script>
 <script>document.getElementById('tcNavToggle').addEventListener('click',function(){this.setAttribute('aria-expanded',String(this.getAttribute('aria-expanded')!=='true'))});document.getElementById('tcNavItems').addEventListener('click',function(e){if(e.target.closest('[data-page]'))document.getElementById('tcNavToggle').setAttribute('aria-expanded','false')});</script>
 <script>'use strict';
